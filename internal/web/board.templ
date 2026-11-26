@@ -3,7 +3,7 @@ package web
 import "strconv"
 
 // BoardPage is a playable board: a week's board or a random board.
-templ BoardPage(v BoardView, nav WeekNav, base string) {
+templ BoardPage(v BoardView, nav WeekNav, cal CalendarView, base string) {
 	@page(pageTitle(v, nav), "Play this week's KeyForge bingo board, track it on your phone, or make your own.", base) {
 		<body>
 			<header class="top">
@@ -22,11 +22,11 @@ templ BoardPage(v BoardView, nav WeekNav, base string) {
 				data-computed:_lines={ linesExpr }
 				data-effect={ saveExpr }
 			>
-				@weekNav(nav)
+				@weekNav(nav, cal)
 				@boardTitle(v)
 				@grid(v, true)
 				@keys(v)
-				@qrBlock(v)
+				@printFooter(v)
 				<details class="howto">
 					<summary>How to play</summary>
 					@rules()
@@ -54,7 +54,7 @@ func pageTitle(v BoardView, nav WeekNav) string {
 	return "KeyForge Bingo · " + v.Title
 }
 
-templ weekNav(nav WeekNav) {
+templ weekNav(nav WeekNav, cal CalendarView) {
 	<div class="weeknav">
 		if nav.Week > 0 {
 			if nav.Prev() != "" {
@@ -62,30 +62,95 @@ templ weekNav(nav WeekNav) {
 			} else {
 				<span class="arrow disabled">‹</span>
 			}
-			<label class="week">
-				<span>{ nav.Label() }</span>
-				<input
-					type="date"
-					aria-label="Go to the week of a date"
-					value={ nav.DateValue() }
-					min={ nav.MinDate() }
-					max={ nav.MaxDate() }
-					data-on:change="evt.target.value && (window.location.href = '/week?date=' + evt.target.value)"
-				/>
-			</label>
+		}
+		<div class="weekpick" data-on:click__outside="$_cal = false" data-on:keydown__window="evt.key === 'Escape' && ($_cal = false)">
+			<button type="button" class="week-button" aria-haspopup="dialog" data-on:click="$_cal = !$_cal">
+				@calendarIcon()
+				if nav.Week > 0 {
+					<span>{ nav.Label() }</span>
+				} else {
+					<span>Pick a week</span>
+				}
+			</button>
+			<div class="calendar-pop" role="dialog" aria-label="Pick a week" style="display: none" data-show="$_cal">
+				@Calendar(cal)
+			</div>
+		</div>
+		if nav.Week > 0 {
 			if nav.Next() != "" {
 				<a class="arrow" href={ templ.SafeURL(nav.Next()) } aria-label="Next week">›</a>
 			} else {
 				<span class="arrow disabled">›</span>
 			}
-			if nav.Week != nav.Current {
-				<a class="this-week" href="/">This week</a>
-			}
-		} else {
-			<span class="week">Random board</span>
-			<a class="this-week" href="/">This week</a>
+		}
+		if nav.Week != nav.Current {
+			<a class="button primary" href="/">This week</a>
 		}
 	</div>
+}
+
+templ calendarIcon() {
+	<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<rect x="3" y="4" width="18" height="18" rx="2"></rect>
+		<path d="M16 2v4M8 2v4M3 10h18"></path>
+	</svg>
+}
+
+// Calendar is one month of the week picker. The month buttons and pickers
+// fetch the next month from the server, which patches this element.
+templ Calendar(c CalendarView) {
+	<div id="calendar" class="calendar">
+		<div class="cal-head">
+			<button type="button" class="cal-step" aria-label="Previous month" disabled?={ c.Prev == "" } data-on:click={ calendarGetExpr(c.Prev) }>‹</button>
+			<select id="cal-month" aria-label="Month" data-on:change={ calendarPickExpr(c.Selected) }>
+				for _, m := range Months {
+					<option value={ monthValue(m) } selected?={ m == c.Month }>{ m.String() }</option>
+				}
+			</select>
+			<select id="cal-year" aria-label="Year" data-on:change={ calendarPickExpr(c.Selected) }>
+				for _, y := range c.Years {
+					<option value={ strconv.Itoa(y) } selected?={ y == c.Year }>{ strconv.Itoa(y) }</option>
+				}
+			</select>
+			<button type="button" class="cal-step" aria-label="Next month" disabled?={ c.Next == "" } data-on:click={ calendarGetExpr(c.Next) }>›</button>
+		</div>
+		<div class="cal-grid">
+			<div class="cal-row cal-labels">
+				<span class="cal-week">Wk</span>
+				for _, d := range []string{"M", "T", "W", "T", "F", "S", "S"} {
+					<span>{ d }</span>
+				}
+			</div>
+			for _, r := range c.Rows {
+				if r.Disabled {
+					<span class="cal-row disabled">
+						@calendarRow(r)
+					</span>
+				} else {
+					<a
+						class={ "cal-row", templ.KV("selected", r.Week == c.Selected), templ.KV("current", r.Week == c.Current) }
+						href={ templ.SafeURL(WeekURL(r.Week)) }
+						data-class:won={ weekStatusExpr(r.Week, "won") }
+						data-class:playing={ weekStatusExpr(r.Week, "playing") }
+					>
+						@calendarRow(r)
+					</a>
+				}
+			}
+		</div>
+		<p class="cal-legend"><span class="swatch won"></span> 3+ keys <span class="swatch playing"></span> in progress</p>
+	</div>
+}
+
+templ calendarRow(r CalendarRow) {
+	<span class="cal-week">
+		if !r.Disabled {
+			{ strconv.Itoa(r.Week) }
+		}
+	</span>
+	for _, d := range r.Days {
+		<span class={ templ.KV("out", !d.InMonth) }>{ strconv.Itoa(d.Day) }</span>
+	}
 }
 
 // grid is the 6x6 board. An interactive grid has the Datastar attributes; a
@@ -101,7 +166,7 @@ templ grid(v BoardView, interactive bool) {
 					data-difficulty={ string(c.Difficulty) }
 					data-bg={ c.Background }
 				>
-					@cellBody(c)
+					@cellBody(c, true)
 				</div>
 			} else if interactive {
 				<button
@@ -115,20 +180,26 @@ templ grid(v BoardView, interactive bool) {
 					data-on:click={ cellClickExpr(c.Index) }
 					data-on:contextmenu__prevent={ openSheetExpr(c.Index) }
 				>
-					@cellBody(c)
+					@cellBody(c, true)
 				</button>
 			} else {
 				<div class={ "cell", "size-" + c.Size, templ.KV("free", c.Free()) }>
-					@cellBody(c)
+					@cellBody(c, false)
 				</div>
 			}
 		}
 	</div>
 }
 
-templ cellBody(c Cell) {
+// cellBody is a cell's faded image and text. A printed board loads its images
+// eagerly, so the print does not start before they arrive.
+templ cellBody(c Cell, lazy bool) {
 	if c.Background != "" {
-		<img class="bg" src={ c.Background } alt="" loading="lazy"/>
+		if lazy {
+			<img class="bg" src={ c.Background } alt="" loading="lazy"/>
+		} else {
+			<img class="bg" src={ c.Background } alt=""/>
+		}
 	}
 	<span>{ c.Text }</span>
 }
@@ -186,16 +257,18 @@ templ vault() {
 	</div>
 }
 
+// printDialog opens the print page in a new tab. The dialog closes on submit,
+// after the browser has checked the count, so a bad count shows its message.
 templ printDialog() {
 	<dialog id="print" class="dialog">
-		<form method="post" action="/print" target="_blank">
+		<form method="get" action="/print" target="_blank" onsubmit="this.closest('dialog').close()">
 			<h2>Print boards</h2>
 			<p>
 				Each printed board is a new random board with a QR code, so players can
 				track it on a phone.
 			</p>
 			<label class="field">
-				<span>Boards</span>
+				<span>Boards (1 to { strconv.Itoa(MaxPrint) })</span>
 				<input type="number" name="count" min="1" max={ strconv.Itoa(MaxPrint) } value="2" required/>
 			</label>
 			<fieldset class="field">
@@ -205,7 +278,7 @@ templ printDialog() {
 			</fieldset>
 			<div class="dialog-actions">
 				<button type="button" data-on:click={ dialogClose("print") }>Cancel</button>
-				<button type="submit" class="primary" data-on:click={ dialogClose("print") }>Make and print</button>
+				<button type="submit" class="primary">Make and print</button>
 			</div>
 			<p class="hint">To print only this board, use your browser's Print command.</p>
 		</form>

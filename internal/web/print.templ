@@ -1,10 +1,16 @@
 package web
 
-// PrintPage lays out boards for printing: two to a landscape page or one to
-// a portrait page.
-templ PrintPage(pages [][]BoardView, layout, base string) {
+import "strconv"
+
+// PrintPage is the print tab. It opens at once with a spinner, then asks the
+// server for the boards; making a hundred boards takes a few seconds.
+templ PrintPage(count int, layout, base string) {
 	@page("KeyForge Bingo · Print", "Printable KeyForge bingo boards.", base) {
-		<body class={ "print-page", layout }>
+		<body
+			class={ "print-page", layout }
+			data-signals={ "{count: " + strconv.Itoa(count) + ", layout: " + js(layout) + "}" }
+			data-init="@post('/print')"
+		>
 			if layout == "portrait" {
 				<style>@page { size: portrait; margin: 10mm; }</style>
 			} else {
@@ -14,18 +20,36 @@ templ PrintPage(pages [][]BoardView, layout, base string) {
 				<button type="button" class="primary" data-on:click="window.print()">Print</button>
 				<a href="/">Back to this week</a>
 			</div>
-			for _, boards := range pages {
-				<div class="sheet-page">
-					for _, v := range boards {
-						<section class="print-board">
-							@boardTitle(v)
-							@grid(v, false)
-							@qrBlock(v)
-						</section>
-					}
+			<div id="sheets" class="sheets">
+				<div class="loading">
+					<div class="spinner" aria-hidden="true"></div>
+					<p>Making { strconv.Itoa(count) } boards…</p>
 				</div>
-			}
-			<script>window.addEventListener("load", () => window.print());</script>
+			</div>
 		</body>
 	}
+}
+
+// PrintSheets replaces the spinner with the boards, a page at a time.
+templ PrintSheets(pages [][]BoardView) {
+	<div id="sheets" class="sheets">
+		for _, boards := range pages {
+			<div class="sheet-page">
+				for _, v := range boards {
+					<section class="print-board">
+						@boardTitle(v)
+						@grid(v, false)
+						@printFooter(v)
+					</section>
+				}
+			</div>
+		}
+	</div>
+}
+
+// PrintError replaces the spinner when the boards cannot be made.
+templ PrintError(msg string) {
+	<div id="sheets" class="sheets">
+		<p class="error">{ msg }</p>
+	</div>
 }

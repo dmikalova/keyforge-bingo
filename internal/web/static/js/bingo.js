@@ -55,7 +55,33 @@
         _celebrated: s ? Boolean(s.celebrated) : false,
         _sheet: -1,
         _vault: false,
+        _cal: false,
       };
+    },
+
+    // status is "won" for a board with 3+ keys, "playing" for one with any
+    // mark past its free spots, and "" for one never played on this device.
+    status(id) {
+      const s = read(id);
+      if (!s) {
+        return "";
+      }
+      if (this.lines(s.marks) >= 3) {
+        return "won";
+      }
+      return s.marks.split("1").length - 1 > size ? "playing" : "";
+    },
+
+    // printWhenLoaded opens the print dialog once every image on the page has
+    // loaded, so no board prints with a missing picture.
+    printWhenLoaded() {
+      const pending = [...document.images].filter((img) => !img.complete);
+      Promise.all(
+        pending.map((img) => new Promise((done) => {
+          img.addEventListener("load", done, { once: true });
+          img.addEventListener("error", done, { once: true });
+        })),
+      ).then(() => document.fonts.ready).then(() => window.print());
     },
 
     save(id, marks, celebrated) {

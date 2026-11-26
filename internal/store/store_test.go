@@ -79,15 +79,24 @@ func TestRandomBoards(t *testing.T) {
 	s := open(t)
 	ctx := context.Background()
 
-	id := board.NewID()
+	id, other, fresh := board.NewID(), board.NewID(), board.NewID()
 	l := layout(t, 42)
 
-	if err := s.CreateRandom(ctx, id, l); err != nil {
+	if err := s.CreateRandoms(
+		ctx,
+		[]board.Board{{ID: id, Layout: l}, {ID: other, Layout: l}},
+	); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := s.CreateRandom(ctx, id, l); !errors.Is(err, store.ErrIDTaken) {
-		t.Fatalf("second CreateRandom: %v, want ErrIDTaken", err)
+	// One taken ID fails the whole batch, so fresh must not be stored.
+	err := s.CreateRandoms(ctx, []board.Board{{ID: fresh, Layout: l}, {ID: id, Layout: l}})
+	if !errors.Is(err, store.ErrIDTaken) {
+		t.Fatalf("batch with a taken ID: %v, want ErrIDTaken", err)
+	}
+
+	if _, err := s.Board(ctx, fresh); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("a failed batch stored %s: %v", fresh, err)
 	}
 
 	b, err := s.Board(ctx, id)

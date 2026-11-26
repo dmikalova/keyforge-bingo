@@ -17,7 +17,7 @@ in [docs/plan.md](docs/plan.md).
    shared.
 4. The browser keeps the marked spots in `localStorage`. Each complete row,
    column or diagonal forges a key. Three keys unlock the Vault.
-5. "Print" makes new random boards, two to a landscape page or one to a
+5. "Print" makes up to 100 new random boards, two to a landscape page or one to a
    portrait page. Each one has a QR code that links to it.
 6. "Suggest" stores a suggestion and posts it to a Discord channel webhook.
 
@@ -26,17 +26,20 @@ change to the spot data does not change it.
 
 ## Routes
 
-| Route                | Purpose                                       |
-| -------------------- | --------------------------------------------- |
-| `GET /`              | The current week's board                      |
-| `GET /week/{n}`      | Week `n`'s board                              |
-| `GET /week?date=`    | Redirect to the week of a date                |
-| `GET /b/{id}`        | A random board                                |
-| `POST /random`       | Make a random board, then redirect to it      |
-| `POST /print`        | Make `count` random boards and print them     |
-| `POST /suggest`      | Store a suggestion (Datastar SSE response)    |
-| `GET /static/*`      | Embedded CSS, JS, fonts and images            |
-| `GET /health`        | Liveness, no database                         |
+| Route              | Purpose                                         |
+| ------------------ | ----------------------------------------------- |
+| `GET /`            | The current week's board                        |
+| `GET /week/{n}`    | Week `n`'s board                                |
+| `GET /week?date=`  | Redirect to the week of a date                  |
+| `GET /calendar`    | One month of the week picker (Datastar SSE)     |
+| `GET /b/{id}`      | A random board                                  |
+| `POST /random`     | Make a random board, then redirect to it        |
+| `GET /print`       | The print tab: a spinner until the boards load  |
+| `POST /print`      | Make the boards to print (Datastar SSE)         |
+| `POST /suggest`    | Store a suggestion (Datastar SSE)               |
+| `GET /static/*`    | Embedded CSS, JS, fonts and images              |
+| `GET /favicon.svg` | The key logo that every keyforge.cards site has |
+| `GET /health`      | Liveness, no database                           |
 
 ## Developing
 

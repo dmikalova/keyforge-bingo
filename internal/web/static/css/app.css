@@ -91,7 +91,7 @@ button {
   }
 
   .title .logo {
-    height: 2rem;
+    height: 1.9em;
   }
 
   .grid {
@@ -146,62 +146,216 @@ main {
 
 .weeknav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
   margin: 0.25rem 0 0.75rem;
-  color: var(--muted);
 }
 
 .weeknav .arrow {
-  font-size: 1.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid #5a4466;
+  border-radius: 8px;
+  color: var(--on-surface);
+  font-size: 1.3rem;
   line-height: 1;
   text-decoration: none;
-  padding: 0 0.5rem;
 }
 
 .weeknav .disabled {
+  opacity: 0.35;
+}
+
+a.button {
+  display: inline-block;
+  border-radius: 8px;
+  padding: 0.4rem 0.85rem;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+a.button.primary {
+  background: var(--primary);
+  color: var(--ink);
+}
+
+a.button.primary:hover {
+  background: var(--primary-dark);
+}
+
+.weekpick {
+  position: relative;
+}
+
+.week-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.1rem;
+  padding: 0 0.85rem;
+  background: var(--card);
+  color: var(--on-surface);
+  border: 1px solid #5a4466;
+  border-radius: 8px;
+}
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--primary);
+}
+
+.calendar-pop {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(20rem, calc(100vw - 32px));
+  background: var(--card);
+  border: 1px solid #5a4466;
+  border-radius: 10px;
+  padding: 0.75rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.cal-head select {
+  flex: 1;
+  background: var(--surface);
+  color: var(--on-surface);
+  border: 1px solid #5a4466;
+  border-radius: 6px;
+  padding: 0.2rem;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.cal-step {
+  background: none;
+  border: none;
+  color: var(--on-surface);
+  font-size: 1.3rem;
+  padding: 0 0.4rem;
+}
+
+.cal-step:disabled {
   opacity: 0.3;
 }
 
-.weeknav .week {
-  position: relative;
-  cursor: pointer;
+.cal-grid {
+  display: grid;
+  gap: 2px;
 }
 
-/* The date input covers the label, so a tap on the label opens the picker. */
-.weeknav input[type="date"] {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
+.cal-row {
+  display: grid;
+  grid-template-columns: 2.2rem repeat(7, 1fr);
+  align-items: center;
+  border-radius: 6px;
+  padding: 0.3rem 0;
+  color: var(--on-surface);
+  text-align: center;
+  text-decoration: none;
+  font-size: 0.85rem;
 }
 
-.weeknav .this-week {
-  font-size: 0.875rem;
+a.cal-row:hover {
+  background: #4d3859;
+}
+
+.cal-row.cal-labels {
+  color: var(--muted);
+  font-size: 0.75rem;
+  padding: 0;
+}
+
+.cal-row .cal-week {
+  color: var(--primary);
+  font-size: 0.75rem;
+}
+
+.cal-row .out {
+  opacity: 0.4;
+}
+
+.cal-row.disabled {
+  opacity: 0.3;
+}
+
+.cal-row.current {
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.cal-row.selected {
+  background: var(--primary);
+  color: var(--ink);
+}
+
+.cal-row.selected .cal-week {
+  color: var(--ink);
+}
+
+.cal-row.won:not(.selected),
+.swatch.won {
+  background: #2e6b3a;
+}
+
+.cal-row.playing:not(.selected),
+.swatch.playing {
+  box-shadow: inset 0 0 0 2px #c99a1a;
+}
+
+.cal-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 3px;
+  margin-left: 0.4rem;
 }
 
 .title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.75rem;
+  column-gap: 0.6rem;
+  row-gap: 0.1rem;
   margin-bottom: 0.75rem;
-}
-
-.title .logo {
-  height: 2.75rem;
-  width: auto;
-}
-
-.title h1 {
-  min-width: 0;
-  overflow-wrap: anywhere;
   font-family: "TeutonFett", serif;
   font-weight: normal;
   font-size: clamp(1.1rem, 4.5vw, 1.75rem);
   line-height: 1.1;
   text-align: center;
+}
+
+.title span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.title .logo {
+  height: 2.2em;
+  width: auto;
 }
 
 .grid {
@@ -343,7 +497,7 @@ main {
   margin-top: 0.25rem;
 }
 
-.qr-block {
+.print-footer {
   display: none;
 }
 
@@ -545,6 +699,42 @@ main {
   align-items: center;
 }
 
+.sheets {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: 1100px;
+}
+
+.loading {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 4rem 0;
+  color: var(--muted);
+}
+
+.spinner {
+  width: 3rem;
+  height: 3rem;
+  border: 4px solid var(--card);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sheets .error {
+  color: #ff8a80;
+  text-align: center;
+  padding: 2rem 0;
+}
+
 .sheet-page {
   display: flex;
   flex-wrap: wrap;
@@ -554,8 +744,6 @@ main {
   color: #000;
   padding: 1rem;
   border-radius: 6px;
-  width: 100%;
-  max-width: 1100px;
 }
 
 .print-board {
@@ -563,27 +751,61 @@ main {
   max-width: 520px;
 }
 
-.print-board .qr-block,
-.print-page .qr-block {
-  display: flex;
-}
-
-.qr-block {
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-  font-size: 0.8rem;
+.print-board .title {
   color: #000;
 }
 
-.qr-block .qr {
-  width: 22mm;
-  height: 22mm;
-  flex: none;
+/* The footer of a printed board: key slots, rules and the QR code. */
+.print-footer {
+  display: none;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 3mm;
+  margin-top: 2mm;
+  color: #000;
 }
 
-.qr-block .url {
+.print-board .print-footer {
+  display: grid;
+}
+
+.print-keys {
+  display: flex;
+  gap: 1mm;
+}
+
+.print-keys img {
+  width: 9mm;
+  height: 9mm;
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.print-footer .rules {
+  margin: 0 0 0 3.5mm;
+  gap: 0.4mm;
+  color: #000;
+  font-size: 7pt;
+  line-height: 1.2;
+}
+
+.print-qr {
+  display: grid;
+  justify-items: center;
+  gap: 0.5mm;
+}
+
+.print-qr .qr {
+  width: 20mm;
+  height: 20mm;
+}
+
+.print-qr .url {
+  max-width: 24mm;
+  overflow-wrap: anywhere;
+  text-align: center;
   font-family: ui-monospace, monospace;
+  font-size: 5.5pt;
 }
 
 /* Print */
@@ -612,7 +834,7 @@ main {
     padding: 0;
   }
 
-  .title h1 {
+  .title {
     color: #000;
   }
 
@@ -628,18 +850,22 @@ main {
     -webkit-print-color-adjust: exact;
   }
 
-  main .qr-block {
-    display: flex;
+  main .print-footer {
+    display: grid;
   }
 
   .print-page {
     padding: 0;
   }
 
+  .sheets {
+    display: block;
+    max-width: none;
+  }
+
   .sheet-page {
     padding: 0;
     border-radius: 0;
-    max-width: none;
     flex-wrap: nowrap;
     gap: 8mm;
     break-after: page;
@@ -654,9 +880,14 @@ main {
     max-width: none;
   }
 
-  /* Always half the page, so a lone last board does not grow past one page. */
+  /* Always half the page, so a lone last board does not grow past one page.
+     The grid is capped so the title, grid and footer fit one page height. */
   .landscape .print-board {
     flex: 0 0 calc(50% - 4mm);
+  }
+
+  .landscape .print-board .grid {
+    max-width: 128mm;
   }
 
   .landscape .sheet-page {
@@ -665,5 +896,9 @@ main {
 
   .portrait .print-board {
     flex: 1 1 100%;
+  }
+
+  .portrait .print-board .grid {
+    max-width: 190mm;
   }
 }

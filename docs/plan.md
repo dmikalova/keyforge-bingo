@@ -79,7 +79,9 @@ The rules are the same as in the old generator.
 | `POST /suggest`  | Store a suggestion and send it to Discord            |
 | `GET /health`    | Liveness, no database                                |
 
-The board page has previous and next arrows and a date picker.
+The board page has previous and next arrows, a "This week" button and a
+calendar. Each calendar row is one week. A row shows a played week as won or
+in progress.
 
 ## Progress and keys
 
@@ -114,11 +116,13 @@ The board page has previous and next arrows and a date picker.
 
 ## Print
 
-- A dialog asks for the number of boards and the orientation.
+- A dialog asks for the number of boards (1 to 100) and the orientation.
+- The print tab shows a spinner until the boards are ready, then prints.
 - Each printed board is a new random board, so it has a URL.
 - Landscape is the default and prints 2 boards on each page. Portrait prints
   1 board on each page.
-- Each printed board has a QR code that links to its URL.
+- Each printed board has 3 grey key slots, the rules and a QR code that
+  links to its URL.
 - The board page also has print CSS.
 
 ## Suggestions

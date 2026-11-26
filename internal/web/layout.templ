@@ -19,7 +19,7 @@ templ page(title, description, base string) {
 			<meta property="og:image:height" content="630"/>
 			<meta name="twitter:card" content="summary_large_image"/>
 			<meta name="theme-color" content="#2b1d33"/>
-			<link rel="icon" type="image/webp" href={ Asset("img/key/yellow-forged.webp") }/>
+			<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
 			<link rel="preload" href="/static/font/TeutonFett-Regular.woff" as="font" type="font/woff" crossorigin/>
 			<link rel="stylesheet" href={ Asset("css/app.css") }/>
 			<script src={ Asset("js/bingo.js") }></script>
@@ -29,21 +29,30 @@ templ page(title, description, base string) {
 	</html>
 }
 
-// title is the board's logo and name.
+// boardTitle is the board's name with the KeyForge logo between its halves,
+// as on the old printed boards: "The <prefix> [logo] <suffix>".
 templ boardTitle(v BoardView) {
-	<div class="title">
+	<h1 class="title">
+		<span>The { v.Prefix }</span>
 		<img class="logo" src={ v.Logo } alt="KeyForge"/>
-		<h1>{ v.Title }</h1>
-	</div>
+		<span>{ v.Suffix }</span>
+	</h1>
 }
 
-// qrBlock is the QR code and address of a board, for print.
-templ qrBlock(v BoardView) {
-	<div class="qr-block">
-		@templ.Raw(qrSVG(v.URL))
-		<div>
-			<p>Track this board on your phone:</p>
-			<p class="url">{ v.URL }</p>
+// printFooter is what a printed board has under the grid: three key slots to
+// fill in, the rules and a QR code to the board. The board page shows it only
+// in print.
+templ printFooter(v BoardView) {
+	<div class="print-footer">
+		<div class="print-keys">
+			for _, k := range v.Keys[:3] {
+				<img src={ k.Unforged } alt=""/>
+			}
+		</div>
+		@rules()
+		<div class="print-qr">
+			@templ.Raw(qrSVG(v.URL))
+			<span class="url">{ v.URL }</span>
 		</div>
 	</div>
 }

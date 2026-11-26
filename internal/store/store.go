@@ -96,27 +96,68 @@ func (s *Store) ClaimWeek(ctx context.Context, week int, l board.Layout) (board.
 	return s.Board(ctx, id)
 }
 
-// CreateRandom stores l as a new random board under id. It returns ErrIDTaken
-// if a board already has id.
-func (s *Store) CreateRandom(ctx context.Context, id string, l board.Layout) error {
-	inserted, err := s.insert(ctx, id, 0, l)
-	if err == nil && !inserted {
+// CreateRandoms stores new random boards in one transaction and one round
+// trip. If any ID is already in use, it stores none of them and returns
+// ErrIDTaken, so the caller can draw new IDs and try again.
+func (s *Store) CreateRandoms(ctx context.Context, boards []board.Board) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin storing %d boards: %w", len(boards), err)
+	}
+
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	batch := &pgx.Batch{}
+	for _, b := range boards {
+		batch.Queue(insertBoard, insertArgs(b.ID, 0, b.Layout)...)
+	}
+
+	results := tx.SendBatch(ctx, batch)
+
+	taken := false
+
+	for _, b := range boards {
+		tag, err := results.Exec()
+		if err != nil {
+			_ = results.Close()
+
+			return fmt.Errorf("store board %s: %w", b.ID, err)
+		}
+
+		if tag.RowsAffected() != 1 {
+			taken = true
+		}
+	}
+
+	if err := results.Close(); err != nil {
+		return fmt.Errorf("store %d boards: %w", len(boards), err)
+	}
+
+	if taken {
 		return ErrIDTaken
 	}
 
-	return err
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit %d boards: %w", len(boards), err)
+	}
+
+	return nil
+}
+
+const insertBoard = `
+	INSERT INTO keyforge_bingo.boards (id, week, spot_ids, title_prefix, title_suffix, logo, key_colors)
+	VALUES ($1, NULLIF($2::integer, 0), $3::integer[], $4, $5, $6, $7::text[])
+	ON CONFLICT DO NOTHING`
+
+func insertArgs(id string, week int, l board.Layout) []any {
+	keys := []string{string(l.Keys[0]), string(l.Keys[1]), string(l.Keys[2])}
+
+	return []any{id, week, l.Spots[:], l.Prefix, l.Suffix, l.Logo, keys}
 }
 
 // insert stores a board and reports whether the row was new.
 func (s *Store) insert(ctx context.Context, id string, week int, l board.Layout) (bool, error) {
-	const insert = `
-		INSERT INTO keyforge_bingo.boards (id, week, spot_ids, title_prefix, title_suffix, logo, key_colors)
-		VALUES ($1, NULLIF($2::integer, 0), $3::integer[], $4, $5, $6, $7::text[])
-		ON CONFLICT (id) DO NOTHING`
-
-	keys := []string{string(l.Keys[0]), string(l.Keys[1]), string(l.Keys[2])}
-
-	tag, err := s.pool.Exec(ctx, insert, id, week, l.Spots[:], l.Prefix, l.Suffix, l.Logo, keys)
+	tag, err := s.pool.Exec(ctx, insertBoard, insertArgs(id, week, l)...)
 	if err != nil {
 		return false, fmt.Errorf("store board %s: %w", id, err)
 	}

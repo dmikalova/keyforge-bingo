@@ -15,7 +15,7 @@ import (
 const maxKeys = 2*board.Size + 2
 
 // MaxPrint is the most boards one print request makes.
-const MaxPrint = 40
+const MaxPrint = 100
 
 // Cell is one square of a rendered board.
 type Cell struct {
@@ -42,11 +42,13 @@ type Key struct {
 // BoardView is everything the board page and the print page show for one
 // board.
 type BoardView struct {
-	ID    string
-	Title string
-	Logo  string
-	Cells []Cell
-	Keys  []Key
+	ID     string
+	Title  string
+	Prefix string
+	Suffix string
+	Logo   string
+	Cells  []Cell
+	Keys   []Key
 	// Initial has a "1" for each free cell and a "0" for the others.
 	Initial string
 	// URL is the board's full address, for the QR code.
@@ -84,17 +86,6 @@ func (n WeekNav) Next() string {
 	return WeekURL(n.Week + 1)
 }
 
-// DateValue is the week's Monday, for the date picker.
-func (n WeekNav) DateValue() string { return n.Start.Format(time.DateOnly) }
-
-// MinDate is the first date the picker allows.
-func (n WeekNav) MinDate() string { return board.Epoch.Format(time.DateOnly) }
-
-// MaxDate is the last date the picker allows: the end of the current week.
-func (n WeekNav) MaxDate() string {
-	return board.WeekStart(n.Current).AddDate(0, 0, 6).Format(time.DateOnly)
-}
-
 // WeekURL is the address of week n's board.
 func WeekURL(n int) string { return "/week/" + strconv.Itoa(n) }
 
@@ -110,12 +101,14 @@ func BoardURL(b board.Board) string {
 // NewBoardView prepares b for rendering. base is the site's scheme and host.
 func NewBoardView(b board.Board, base string) BoardView {
 	v := BoardView{
-		ID:    b.ID,
-		Title: b.Layout.Title(),
-		Logo:  Asset("img/logo/" + b.Layout.Logo + ".webp"),
-		Cells: make([]Cell, board.Cells),
-		Keys:  make([]Key, maxKeys),
-		URL:   strings.TrimSuffix(base, "/") + BoardURL(b),
+		ID:     b.ID,
+		Title:  b.Layout.Title(),
+		Prefix: b.Layout.Prefix,
+		Suffix: b.Layout.Suffix,
+		Logo:   Asset("img/logo/" + b.Layout.Logo + ".webp"),
+		Cells:  make([]Cell, board.Cells),
+		Keys:   make([]Key, maxKeys),
+		URL:    strings.TrimSuffix(base, "/") + BoardURL(b),
 	}
 
 	initial := make([]byte, board.Cells)

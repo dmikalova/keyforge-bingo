@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -27,7 +26,7 @@ type fakeStore struct {
 	sent        []int64
 	claims      int
 	fail        error
-	taken       int // CreateRandom reports a taken ID this many times.
+	taken       int // CreateRandoms reports a taken ID this many times.
 }
 
 func newFakeStore() *fakeStore { return &fakeStore{boards: map[string]board.Board{}} }
@@ -62,7 +61,7 @@ func (f *fakeStore) ClaimWeek(_ context.Context, week int, l board.Layout) (boar
 	return f.boards[id], nil
 }
 
-func (f *fakeStore) CreateRandom(_ context.Context, id string, l board.Layout) error {
+func (f *fakeStore) CreateRandoms(_ context.Context, boards []board.Board) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
@@ -76,7 +75,9 @@ func (f *fakeStore) CreateRandom(_ context.Context, id string, l board.Layout) e
 		return store.ErrIDTaken
 	}
 
-	f.boards[id] = board.Board{ID: id, Layout: l}
+	for _, b := range boards {
+		f.boards[b.ID] = b
+	}
 
 	return nil
 }
@@ -284,70 +285,141 @@ func TestRandomRateLimit(t *testing.T) {
 	}
 }
 
-func form(v url.Values) io.Reader { return strings.NewReader(v.Encode()) }
+func printBoards(h http.Handler, body, ip string) string {
+	rec := do(h, http.MethodPost, "/print", strings.NewReader(body),
+		"Content-Type", "application/json", "X-Forwarded-For", ip)
+
+	return rec.Body.String()
+}
 
 func TestPrint(t *testing.T) {
 	fs, _, h := newTest(t)
-	ct := []string{"Content-Type", "application/x-www-form-urlencoded"}
 
-	rec := do(
+	// The page opens with a spinner and stores nothing.
+	rec := do(h, http.MethodGet, "/print?count=3&layout=portrait", nil)
+	if rec.Code != http.StatusOK || !bytes.Contains(rec.Body.Bytes(), []byte("Making 3 boards")) ||
+		!bytes.Contains(rec.Body.Bytes(), []byte("size: portrait")) || len(fs.boards) != 0 {
+		t.Fatalf("GET /print = %d, %d boards stored", rec.Code, len(fs.boards))
+	}
+
+	if rec := do(
 		h,
-		http.MethodPost,
-		"/print",
-		form(url.Values{"count": {"3"}, "layout": {"landscape"}}),
-		ct...)
-	if rec.Code != http.StatusOK ||
-		bytes.Count(rec.Body.Bytes(), []byte(`class="print-board"`)) != 3 ||
-		bytes.Count(rec.Body.Bytes(), []byte(`class="sheet-page"`)) != 2 {
-		t.Fatalf("landscape print = %d", rec.Code)
+		http.MethodGet,
+		"/print?count=2&layout=sideways",
+		nil,
+	); !bytes.Contains(
+		rec.Body.Bytes(),
+		[]byte("size: landscape"),
+	) {
+		t.Error("an unknown layout is not landscape")
 	}
 
-	if len(fs.boards) != 3 {
-		t.Errorf("%d boards stored, want 3", len(fs.boards))
-	}
-
-	rec = do(
-		h,
-		http.MethodPost,
-		"/print",
-		form(url.Values{"count": {"2"}, "layout": {"portrait"}}),
-		ct...)
-	if bytes.Count(rec.Body.Bytes(), []byte(`class="sheet-page"`)) != 2 {
-		t.Error("portrait print does not put one board on each page")
-	}
-
-	for _, count := range []string{"0", "41", "x"} {
-		rec := do(h, http.MethodPost, "/print", form(url.Values{"count": {count}}), ct...)
-		if rec.Code != http.StatusBadRequest {
-			t.Errorf("count %s = %d, want 400", count, rec.Code)
+	for _, count := range []string{"0", "101", "x"} {
+		if rec := do(
+			h,
+			http.MethodGet,
+			"/print?count="+count,
+			nil,
+		); rec.Code != http.StatusBadRequest {
+			t.Errorf("GET count %s = %d, want 400", count, rec.Code)
 		}
 	}
 
-	// 5 boards so far; a burst of 80 allows one more full run, not two.
-	if rec = do(
+	// The page then posts for the boards.
+	out := printBoards(h, `{"count":3,"layout":"landscape"}`, "198.51.100.1")
+	if strings.Count(out, `class="print-board"`) != 3 ||
+		strings.Count(out, `class="sheet-page"`) != 2 ||
+		!strings.Contains(out, "bingo.printWhenLoaded()") ||
+		len(fs.boards) != 3 {
+		t.Fatalf("landscape print: %d boards stored, response %.300s", len(fs.boards), out)
+	}
+
+	out = printBoards(h, `{"count":2,"layout":"portrait"}`, "198.51.100.1")
+	if strings.Count(out, `class="sheet-page"`) != 2 {
+		t.Error("portrait print does not put one board on each page")
+	}
+
+	if out := printBoards(
+		h,
+		`{"count":101}`,
+		"198.51.100.1",
+	); !strings.Contains(
+		out,
+		"Choose from 1 to 100",
+	) {
+		t.Errorf("101 boards: %.200s", out)
+	}
+
+	if rec := do(
 		h,
 		http.MethodPost,
 		"/print",
-		form(url.Values{"count": {"40"}}),
-		ct...); rec.Code != http.StatusOK {
-		t.Errorf("full print run = %d", rec.Code)
+		strings.NewReader("{"),
+		"Content-Type",
+		"application/json",
+	); rec.Code != http.StatusBadRequest {
+		t.Errorf("bad JSON = %d", rec.Code)
 	}
 
-	rec = do(h, http.MethodPost, "/print", form(url.Values{"count": {"40"}}), ct...)
-	if rec.Code != http.StatusTooManyRequests {
-		t.Errorf("print past the burst = %d, want 429", rec.Code)
+	// 5 boards so far; a burst of 200 allows one more full run, not two.
+	if out := printBoards(
+		h,
+		`{"count":100}`,
+		"198.51.100.1",
+	); strings.Count(
+		out,
+		`class="print-board"`,
+	) != 100 {
+		t.Error("a full print run failed")
+	}
+
+	if out := printBoards(
+		h,
+		`{"count":100}`,
+		"198.51.100.1",
+	); !strings.Contains(
+		out,
+		"Too many boards",
+	) {
+		t.Errorf("print past the burst: %.200s", out)
 	}
 
 	fs.fail = errors.New("down")
 
-	rec = do(
+	if out := printBoards(
 		h,
-		http.MethodPost,
-		"/print",
-		form(url.Values{"count": {"1"}}),
-		append(ct, "X-Forwarded-For", "203.0.113.9")...)
-	if rec.Code != http.StatusInternalServerError {
-		t.Errorf("print with a broken store = %d", rec.Code)
+		`{"count":1}`,
+		"198.51.100.2",
+	); !strings.Contains(
+		out,
+		"Something went wrong",
+	) {
+		t.Errorf("print with a broken store: %.200s", out)
+	}
+}
+
+func TestCalendarRoute(t *testing.T) {
+	_, _, h := newTest(t)
+
+	rec := do(h, http.MethodGet, "/calendar?month=2019-02&week=7", nil)
+	if !bytes.Contains(rec.Body.Bytes(), []byte(`id="calendar"`)) ||
+		!bytes.Contains(rec.Body.Bytes(), []byte(`<option value="02" selected>`)) {
+		t.Errorf("GET /calendar = %.300s", rec.Body.String())
+	}
+
+	// A bad month falls back to the current one.
+	rec = do(h, http.MethodGet, "/calendar?month=nope", nil)
+	if !bytes.Contains(rec.Body.Bytes(), []byte(`<option value="11" selected>`)) {
+		t.Errorf("GET /calendar with a bad month = %.300s", rec.Body.String())
+	}
+}
+
+func TestFavicon(t *testing.T) {
+	_, _, h := newTest(t)
+
+	rec := do(h, http.MethodGet, "/favicon.svg", nil)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Header().Get("Content-Type"), "svg") {
+		t.Errorf("GET /favicon.svg = %d %q", rec.Code, rec.Header().Get("Content-Type"))
 	}
 }
 

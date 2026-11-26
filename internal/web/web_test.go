@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/dmikalova/keyforge-bingo/internal/board"
 	"github.com/dmikalova/keyforge-bingo/internal/spots"
@@ -96,18 +97,68 @@ func TestTextSize(t *testing.T) {
 
 func TestWeekNav(t *testing.T) {
 	n := WeekNav{Week: 1, Current: 420, Start: board.WeekStart(1)}
-	if n.Prev() != "" || n.Next() != "/week/2" {
-		t.Errorf("week 1: prev %q next %q", n.Prev(), n.Next())
-	}
-
-	if n.Label() != "Week 1 · Nov 12, 2018" || n.DateValue() != "2018-11-12" ||
-		n.MinDate() != "2018-11-12" {
-		t.Errorf("week 1: %q %q %q", n.Label(), n.DateValue(), n.MinDate())
+	if n.Prev() != "" || n.Next() != "/week/2" || n.Label() != "Week 1 · Nov 12, 2018" {
+		t.Errorf("week 1: prev %q next %q label %q", n.Prev(), n.Next(), n.Label())
 	}
 
 	n = WeekNav{Week: 420, Current: 420, Start: board.WeekStart(420)}
-	if n.Prev() != "/week/419" || n.Next() != "" || n.MaxDate() != "2026-11-29" {
-		t.Errorf("week 420: prev %q next %q max %q", n.Prev(), n.Next(), n.MaxDate())
+	if n.Prev() != "/week/419" || n.Next() != "" {
+		t.Errorf("week 420: prev %q next %q", n.Prev(), n.Next())
+	}
+}
+
+func TestCalendar(t *testing.T) {
+	// November 2018: Nov 1 is a Thursday, so the first row starts Oct 29 and
+	// is week 0. Week 1 starts Monday Nov 12.
+	c := NewCalendar(2018, time.November, 1, 420)
+	if c.Prev != "" || c.Next != "/calendar?month=2018-12&week=1" {
+		t.Errorf("Nov 2018: prev %q next %q", c.Prev, c.Next)
+	}
+
+	if len(c.Rows) != 5 || !c.Rows[0].Disabled || c.Rows[0].Days[0] != (CalendarDay{Day: 29}) ||
+		c.Rows[2].Week != 1 || c.Rows[2].Disabled {
+		t.Errorf("Nov 2018 rows: %+v", c.Rows)
+	}
+
+	if c.Years[0] != 2018 || c.Years[len(c.Years)-1] != 2026 {
+		t.Errorf("years %v", c.Years)
+	}
+
+	// The current week (420) starts Nov 23, 2026 and ends Nov 29, so November
+	// is the last month, and its last row (from Nov 30) is week 421: disabled.
+	c = CalendarFor(0, 420)
+	if c.Year != 2026 || c.Month != time.November || c.Next != "" || c.Prev == "" {
+		t.Errorf("current month: %d %s next %q prev %q", c.Year, c.Month, c.Next, c.Prev)
+	}
+
+	last := c.Rows[len(c.Rows)-1]
+	if last.Week != 421 || !last.Disabled || c.Rows[len(c.Rows)-2].Week != 420 {
+		t.Errorf("last rows: %+v", c.Rows[len(c.Rows)-2:])
+	}
+
+	// Out of range months clamp.
+	if c := NewCalendar(2010, time.May, 0, 420); c.Year != 2018 || c.Month != time.November {
+		t.Errorf("clamped early month: %d %s", c.Year, c.Month)
+	}
+
+	if c := NewCalendar(2030, time.May, 0, 420); c.Year != 2026 || c.Month != time.November {
+		t.Errorf("clamped late month: %d %s", c.Year, c.Month)
+	}
+
+	if c := CalendarFor(1, 420); c.Year != 2018 || c.Month != time.November || c.Selected != 1 {
+		t.Errorf("week 1 month: %+v", c)
+	}
+
+	if y, m, ok := ParseMonth("2020-02"); !ok || y != 2020 || m != time.February {
+		t.Errorf("ParseMonth = %d %s %v", y, m, ok)
+	}
+
+	if _, _, ok := ParseMonth("nope"); ok {
+		t.Error("ParseMonth accepted nope")
+	}
+
+	if CalendarURL(2026, 13, 5) != "/calendar?month=2027-01&week=5" {
+		t.Errorf("CalendarURL wraps the year: %q", CalendarURL(2026, 13, 5))
 	}
 }
 
@@ -120,6 +171,7 @@ func TestPagesRender(t *testing.T) {
 	if err := BoardPage(
 		v,
 		nav,
+		CalendarFor(420, 421),
 		"https://bingo.keyforge.cards",
 	).Render(context.Background(), &buf); err != nil {
 		t.Fatal(err)
@@ -129,11 +181,18 @@ func TestPagesRender(t *testing.T) {
 	for _, want := range []string{
 		"Week 420 · Nov 23, 2026",
 		`href="/week/421"`,
-		"This week",
-		"The Abyssal Bingo",
+		`class="button primary" href="/">This week`,
+		`<span>The Abyssal</span>`,
+		`<img class="logo"`,
+		`<span>Bingo</span>`,
 		`bingo.state(&#34;w420&#34;`,
 		`<svg class="qr"`,
+		`class="print-keys"`,
 		"@dmikalova",
+		`id="calendar"`,
+		`class="cal-row selected"`,
+		`href="/favicon.svg"`,
+		`max="100"`,
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("board page lacks %q", want)
@@ -145,28 +204,40 @@ func TestPagesRender(t *testing.T) {
 	if err := BoardPage(
 		v,
 		WeekNav{Current: 421},
+		CalendarFor(0, 421),
 		"",
 	).Render(context.Background(), &buf); err != nil {
 		t.Fatal(err)
 	}
 
-	if !bytes.Contains(buf.Bytes(), []byte("Random board</span>")) {
-		t.Error("random board page lacks its label")
+	if !bytes.Contains(buf.Bytes(), []byte("Pick a week</span>")) {
+		t.Error("random board page lacks its week picker label")
 	}
 
 	buf.Reset()
 
-	if err := PrintPage(
+	if err := PrintPage(7, "portrait", "").Render(context.Background(), &buf); err != nil {
+		t.Fatal(err)
+	}
+
+	if !bytes.Contains(buf.Bytes(), []byte("size: portrait")) ||
+		!bytes.Contains(buf.Bytes(), []byte("Making 7 boards")) ||
+		!bytes.Contains(buf.Bytes(), []byte(`data-init="@post('/print')"`)) {
+		t.Errorf("print page is wrong: %s", buf.String())
+	}
+
+	buf.Reset()
+
+	if err := PrintSheets(
 		[][]BoardView{{v, v}, {v}},
-		"portrait",
-		"",
 	).Render(context.Background(), &buf); err != nil {
 		t.Fatal(err)
 	}
 
 	if bytes.Count(buf.Bytes(), []byte(`class="print-board"`)) != 3 ||
-		!bytes.Contains(buf.Bytes(), []byte("size: portrait")) {
-		t.Error("print page is wrong")
+		bytes.Contains(buf.Bytes(), []byte("Track this board")) ||
+		bytes.Contains(buf.Bytes(), []byte(`loading="lazy"`)) {
+		t.Error("print sheets are wrong")
 	}
 
 	buf.Reset()

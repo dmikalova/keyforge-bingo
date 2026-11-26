@@ -30,7 +30,7 @@ import (
 type Store interface {
 	Board(ctx context.Context, id string) (board.Board, error)
 	ClaimWeek(ctx context.Context, week int, l board.Layout) (board.Board, error)
-	CreateRandom(ctx context.Context, id string, l board.Layout) error
+	CreateRandoms(ctx context.Context, boards []board.Board) error
 	AddSuggestion(ctx context.Context, text, boardID string) (int64, error)
 	MarkSuggestionSent(ctx context.Context, id int64) error
 }
@@ -118,7 +118,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /week/{n}", s.week)
 	mux.HandleFunc("GET /b/{id}", s.randomBoard)
 	mux.HandleFunc("POST /random", s.newRandom)
+	mux.HandleFunc("GET /print", s.printPage)
 	mux.HandleFunc("POST /print", s.printBoards)
+	mux.HandleFunc("GET /calendar", s.calendar)
+	mux.HandleFunc("GET /favicon.svg", favicon)
 	mux.HandleFunc("POST /suggest", s.suggestion)
 	mux.Handle("GET /static/", web.StaticHandler())
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
@@ -181,7 +184,16 @@ func (s *Server) serveWeek(w http.ResponseWriter, r *http.Request, n int) {
 
 	// The current week's page changes at the week's end, so it is not cached.
 	w.Header().Set("Cache-Control", "no-cache")
-	s.render(w, r, web.BoardPage(web.NewBoardView(b, baseURL(r)), nav, baseURL(r)))
+	s.render(
+		w,
+		r,
+		web.BoardPage(
+			web.NewBoardView(b, baseURL(r)),
+			nav,
+			web.CalendarFor(n, nav.Current),
+			baseURL(r),
+		),
+	)
 }
 
 // weekBoard returns week n's board. The first request for a week lays out
@@ -245,8 +257,31 @@ func (s *Server) randomBoard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	nav := web.WeekNav{Current: board.WeekOf(s.now())}
-	s.render(w, r, web.BoardPage(web.NewBoardView(b, baseURL(r)), nav, baseURL(r)))
+	current := board.WeekOf(s.now())
+	nav := web.WeekNav{Current: current}
+	s.render(
+		w,
+		r,
+		web.BoardPage(
+			web.NewBoardView(b, baseURL(r)),
+			nav,
+			web.CalendarFor(0, current),
+			baseURL(r),
+		),
+	)
+}
+
+// calendar answers the week picker's month buttons with that month.
+func (s *Server) calendar(w http.ResponseWriter, r *http.Request) {
+	current := board.WeekOf(s.now())
+
+	cal := web.CalendarFor(0, current)
+	if year, month, ok := web.ParseMonth(r.URL.Query().Get("month")); ok {
+		selected, _ := strconv.Atoi(r.URL.Query().Get("week"))
+		cal = web.NewCalendar(year, month, max(selected, 0), current)
+	}
+
+	s.patch(datastar.NewSSE(w, r), web.Calendar(cal))
 }
 
 func (s *Server) newRandom(w http.ResponseWriter, r *http.Request) {
@@ -260,44 +295,57 @@ func (s *Server) newRandom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	b, err := s.makeRandom(r.Context())
+	boards, err := s.makeRandoms(r.Context(), 1)
 	if err != nil {
 		s.fail(w, "make a random board", err)
 
 		return
 	}
 
-	http.Redirect(w, r, web.BoardURL(b), http.StatusSeeOther)
+	http.Redirect(w, r, web.BoardURL(boards[0]), http.StatusSeeOther)
 }
 
-// makeRandom lays out and stores a new random board.
-func (s *Server) makeRandom(ctx context.Context) (board.Board, error) {
-	l, err := board.Generate(newRNG(), spots.Active())
-	if err != nil {
-		return board.Board{}, err
+// makeRandoms lays out and stores n new random boards in one batch. If an ID
+// is taken, the batch stores nothing, so it draws new IDs and tries again.
+func (s *Server) makeRandoms(ctx context.Context, n int) ([]board.Board, error) {
+	boards := make([]board.Board, n)
+
+	for i := range boards {
+		l, err := board.Generate(newRNG(), spots.Active())
+		if err != nil {
+			return nil, err
+		}
+
+		boards[i].Layout = l
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 
-	for range idAttempts {
-		id := board.NewID()
+	var err error
 
-		err = s.store.CreateRandom(ctx, id, l)
+	for range idAttempts {
+		for i := range boards {
+			boards[i].ID = board.NewID()
+		}
+
+		err = s.store.CreateRandoms(ctx, boards)
 		if err == nil {
-			return board.Board{ID: id, Layout: l}, nil
+			return boards, nil
 		}
 
 		if !errors.Is(err, store.ErrIDTaken) {
-			return board.Board{}, err
+			return nil, err
 		}
 	}
 
-	return board.Board{}, err
+	return nil, err
 }
 
-func (s *Server) printBoards(w http.ResponseWriter, r *http.Request) {
-	count, err := strconv.Atoi(r.FormValue("count"))
+// printPage opens the print tab with a spinner. It makes no boards: the page
+// asks for them with a POST once it loads.
+func (s *Server) printPage(w http.ResponseWriter, r *http.Request) {
+	count, err := strconv.Atoi(r.URL.Query().Get("count"))
 	if err != nil || count < 1 || count > web.MaxPrint {
 		http.Error(
 			w,
@@ -308,36 +356,64 @@ func (s *Server) printBoards(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	layout := r.FormValue("layout")
-	perPage := 2
+	s.render(w, r, web.PrintPage(count, printLayout(r.URL.Query().Get("layout")), baseURL(r)))
+}
 
-	if layout != "portrait" {
-		layout = "landscape"
-	} else {
-		perPage = 1
+func printLayout(s string) string {
+	if s == "portrait" {
+		return s
 	}
 
-	if !s.print.allow(clientIP(r), count, s.now()) {
-		http.Error(
-			w,
-			"Too many boards. Wait a few minutes and try again.",
-			http.StatusTooManyRequests,
-		)
+	return "landscape"
+}
+
+// printSignals are the Datastar signals the print page sends.
+type printSignals struct {
+	Count  int    `json:"count"`
+	Layout string `json:"layout"`
+}
+
+// printBoards makes the print page's boards and patches them in place of the
+// spinner, then prints once their images load.
+func (s *Server) printBoards(w http.ResponseWriter, r *http.Request) {
+	var in printSignals
+	if err := datastar.ReadSignals(r, &in); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
 
 		return
 	}
 
+	sse := datastar.NewSSE(w, r)
+
+	if in.Count < 1 || in.Count > web.MaxPrint {
+		s.patch(sse, web.PrintError(fmt.Sprintf("Choose from 1 to %d boards.", web.MaxPrint)))
+
+		return
+	}
+
+	if !s.print.allow(clientIP(r), in.Count, s.now()) {
+		s.patch(sse, web.PrintError("Too many boards. Wait a few minutes and try again."))
+
+		return
+	}
+
+	boards, err := s.makeRandoms(r.Context(), in.Count)
+	if err != nil {
+		s.log.Error("make boards to print", "error", err, "count", in.Count)
+		s.patch(sse, web.PrintError("Something went wrong. Try again in a moment."))
+
+		return
+	}
+
+	perPage := 2
+	if printLayout(in.Layout) == "portrait" {
+		perPage = 1
+	}
+
 	base := baseURL(r)
-	pages := make([][]web.BoardView, 0, (count+perPage-1)/perPage)
+	pages := make([][]web.BoardView, 0, (len(boards)+perPage-1)/perPage)
 
-	for i := range count {
-		b, err := s.makeRandom(r.Context())
-		if err != nil {
-			s.fail(w, "make a board to print", err)
-
-			return
-		}
-
+	for i, b := range boards {
 		if i%perPage == 0 {
 			pages = append(pages, nil)
 		}
@@ -345,7 +421,11 @@ func (s *Server) printBoards(w http.ResponseWriter, r *http.Request) {
 		pages[len(pages)-1] = append(pages[len(pages)-1], web.NewBoardView(b, base))
 	}
 
-	s.render(w, r, web.PrintPage(pages, layout, base))
+	s.patch(sse, web.PrintSheets(pages))
+
+	if err := sse.ExecuteScript("bingo.printWhenLoaded()"); err != nil {
+		s.log.Warn("start the print", "error", err)
+	}
 }
 
 // suggestSignals are the Datastar signals the suggestion form sends.
@@ -493,4 +573,10 @@ func newRNG() *rand.Rand {
 	return rand.New(
 		rand.NewPCG(binary.LittleEndian.Uint64(seed[:8]), binary.LittleEndian.Uint64(seed[8:])),
 	)
+}
+
+// favicon serves the key logo that every keyforge.cards site shares.
+func favicon(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	http.ServeFileFS(w, r, web.Static, "img/favicon.svg")
 }
