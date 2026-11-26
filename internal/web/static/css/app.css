@@ -405,6 +405,25 @@ a.cal-row:hover {
   line-height: 1.05;
 }
 
+/* bingo.js measured this cell: words stay whole, and the text size is set on
+   the span. The size classes below are the fallback until then. */
+.cell.fitted {
+  padding: 7%;
+}
+
+.cell.fitted span {
+  display: block;
+  width: 100%;
+  overflow-wrap: normal;
+  hyphens: manual;
+  text-wrap: balance;
+}
+
+/* Even the smallest size cannot fit one of the words, so let it break. */
+.cell.fitted.tight span {
+  overflow-wrap: anywhere;
+}
+
 .cell.size-l span {
   font-size: 15cqi;
 }

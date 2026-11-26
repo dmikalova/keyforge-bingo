@@ -39,6 +39,56 @@
     return null;
   };
 
+  // Text sizes for fit, in cqi: percent of the cell's content width.
+  const minFit = 6;
+  const maxFit = 25;
+
+  // fitCell sets the largest text size at which every word of the cell fits
+  // whole: no word breaks across lines and the text fits the cell's height.
+  // Text width scales with the size, so a size found at one cell width holds
+  // at any width, print included.
+  const fitCell = (cell) => {
+    const span = cell.querySelector("span");
+    if (!span) {
+      return;
+    }
+    // The fitted class changes the padding, so it goes on before measuring.
+    cell.classList.add("fitted");
+    cell.classList.remove("tight");
+    const style = getComputedStyle(cell);
+    const height = cell.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    if (height <= 0) {
+      return;
+    }
+    const fits = (size) => {
+      span.style.fontSize = size + "cqi";
+      return span.scrollWidth <= span.clientWidth + 0.5 && span.offsetHeight <= height + 0.5;
+    };
+    if (!fits(minFit)) {
+      // A word too long for the cell even at the smallest size may break.
+      cell.classList.add("tight");
+      span.style.fontSize = minFit + "cqi";
+      return;
+    }
+    let lo = minFit;
+    let hi = maxFit;
+    while (hi - lo > 0.25) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid)) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    span.style.fontSize = lo.toFixed(2) + "cqi";
+  };
+
+  // fit sizes the text of every cell once the board font has loaded.
+  const fit = () =>
+    document.fonts.ready.then(() => document.querySelectorAll(".cell").forEach(fitCell));
+
+  document.addEventListener("DOMContentLoaded", fit);
+
   // merge keeps the free cells marked whatever was stored.
   const merge = (marks, initial) =>
     Array.from(marks, (m, i) => (initial[i] === "1" ? "1" : m)).join("");
@@ -81,7 +131,10 @@
           img.addEventListener("load", done, { once: true });
           img.addEventListener("error", done, { once: true });
         })),
-      ).then(() => document.fonts.ready).then(() => window.print());
+      )
+        // The boards arrive after page load, so they are sized here.
+        .then(fit)
+        .then(() => window.print());
     },
 
     save(id, marks, celebrated) {
