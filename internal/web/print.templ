@@ -12,9 +12,9 @@ templ PrintPage(count int, layout, base string) {
 			data-init="@post('/print')"
 		>
 			if layout == "portrait" {
-				<style>@page { size: portrait; margin: 10mm; }</style>
+				<style>@page { size: portrait; margin: 0; }</style>
 			} else {
-				<style>@page { size: landscape; margin: 8mm; }</style>
+				<style>@page { size: landscape; margin: 0; }</style>
 			}
 			<div class="print-toolbar">
 				<button type="button" class="primary" data-on:click="window.print()">Print</button>
@@ -34,15 +34,21 @@ templ PrintPage(count int, layout, base string) {
 templ PrintSheets(pages [][]BoardView) {
 	<div id="sheets" class="sheets">
 		for _, boards := range pages {
-			<div class="sheet-page">
-				for _, v := range boards {
-					<section class="print-board">
-						@boardTitle(v)
-						@grid(v, false)
-						@printFooter(v)
-					</section>
-				}
-			</div>
+			@sheetPage(boards)
+		}
+	</div>
+}
+
+// sheetPage is one printed page of boards. The board page prints one with two
+// blank copies of its board.
+templ sheetPage(boards []BoardView) {
+	<div class="sheet-page">
+		for _, v := range boards {
+			<section class="print-board">
+				@boardTitle(v)
+				@grid(v, false)
+				@printFooter(v)
+			</section>
 		}
 	</div>
 }

@@ -827,7 +827,25 @@ a.cal-row:hover {
   font-size: 5.5pt;
 }
 
+/* The board page prints two blank copies of its board on one landscape page.
+   On screen they are laid out off-screen, so bingo.js can fit their text. */
+.print-copies {
+  position: absolute;
+  top: 0;
+  left: -10000px;
+  width: 1100px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Print */
+
+/* No page margin, so the browser adds no date, title or URL lines. The sheet
+   pages pad themselves instead. The print tab sets its own size. */
+@page {
+  size: landscape;
+  margin: 0;
+}
 
 @media print {
   html,
@@ -869,8 +887,15 @@ a.cal-row:hover {
     -webkit-print-color-adjust: exact;
   }
 
-  main .print-footer {
-    display: grid;
+  main,
+  .site {
+    display: none !important;
+  }
+
+  .print-copies {
+    position: static;
+    width: 100%;
+    visibility: visible;
   }
 
   .print-page {
@@ -883,7 +908,7 @@ a.cal-row:hover {
   }
 
   .sheet-page {
-    padding: 0;
+    padding: 8mm;
     border-radius: 0;
     flex-wrap: nowrap;
     gap: 8mm;
@@ -915,6 +940,10 @@ a.cal-row:hover {
 
   .portrait .print-board {
     flex: 1 1 100%;
+  }
+
+  .portrait .sheet-page {
+    padding: 10mm;
   }
 
   .portrait .print-board .grid {

@@ -26,7 +26,6 @@ templ BoardPage(v BoardView, nav WeekNav, cal CalendarView, base string) {
 				@boardTitle(v)
 				@grid(v, true)
 				@keys(v)
-				@printFooter(v)
 				<details class="howto">
 					<summary>How to play</summary>
 					@rules()
@@ -35,6 +34,9 @@ templ BoardPage(v BoardView, nav WeekNav, cal CalendarView, base string) {
 				@sheet()
 				@vault()
 			</main>
+			<div class="print-copies landscape" aria-hidden="true">
+				@sheetPage([]BoardView{v, v})
+			</div>
 			@printDialog()
 			@suggestDialog(v.ID)
 			<footer class="site">
