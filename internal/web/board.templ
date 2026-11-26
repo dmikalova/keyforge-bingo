@@ -1,0 +1,262 @@
+package web
+
+import "strconv"
+
+// BoardPage is a playable board: a week's board or a random board.
+templ BoardPage(v BoardView, nav WeekNav, base string) {
+	@page(pageTitle(v, nav), "Play this week's KeyForge bingo board, track it on your phone, or make your own.", base) {
+		<body>
+			<header class="top">
+				<a class="brand" href="/">KeyForge Bingo</a>
+				<nav class="actions">
+					<form method="post" action="/random">
+						<button type="submit">Random board</button>
+					</form>
+					<button type="button" data-on:click={ dialogOpen("print") }>Print</button>
+					<button type="button" data-on:click={ dialogOpen("suggest") }>Suggest</button>
+				</nav>
+			</header>
+			<main
+				id="board"
+				data-signals={ stateExpr(v) }
+				data-computed:_lines={ linesExpr }
+				data-effect={ saveExpr }
+			>
+				@weekNav(nav)
+				@boardTitle(v)
+				@grid(v, true)
+				@keys(v)
+				@qrBlock(v)
+				<details class="howto">
+					<summary>How to play</summary>
+					@rules()
+					<button type="button" class="link" data-on:click={ resetExpr }>Clear this board's marks</button>
+				</details>
+				@sheet()
+				@vault()
+			</main>
+			@printDialog()
+			@suggestDialog(v.ID)
+			<footer class="site">
+				<a href="https://keyforge.cards">keyforge.cards</a>
+				<span>·</span>
+				<a href="https://github.com/dmikalova/keyforge-bingo">Source</a>
+			</footer>
+		</body>
+	}
+}
+
+func pageTitle(v BoardView, nav WeekNav) string {
+	if nav.Week > 0 {
+		return "KeyForge Bingo · Week " + strconv.Itoa(nav.Week)
+	}
+
+	return "KeyForge Bingo · " + v.Title
+}
+
+templ weekNav(nav WeekNav) {
+	<div class="weeknav">
+		if nav.Week > 0 {
+			if nav.Prev() != "" {
+				<a class="arrow" href={ templ.SafeURL(nav.Prev()) } aria-label="Previous week">‹</a>
+			} else {
+				<span class="arrow disabled">‹</span>
+			}
+			<label class="week">
+				<span>{ nav.Label() }</span>
+				<input
+					type="date"
+					aria-label="Go to the week of a date"
+					value={ nav.DateValue() }
+					min={ nav.MinDate() }
+					max={ nav.MaxDate() }
+					data-on:change="evt.target.value && (window.location.href = '/week?date=' + evt.target.value)"
+				/>
+			</label>
+			if nav.Next() != "" {
+				<a class="arrow" href={ templ.SafeURL(nav.Next()) } aria-label="Next week">›</a>
+			} else {
+				<span class="arrow disabled">›</span>
+			}
+			if nav.Week != nav.Current {
+				<a class="this-week" href="/">This week</a>
+			}
+		} else {
+			<span class="week">Random board</span>
+			<a class="this-week" href="/">This week</a>
+		}
+	</div>
+}
+
+// grid is the 6x6 board. An interactive grid has the Datastar attributes; a
+// printed one is plain.
+templ grid(v BoardView, interactive bool) {
+	<div class="grid">
+		for _, c := range v.Cells {
+			if interactive && c.Free() {
+				<div
+					id={ "c" + strconv.Itoa(c.Index) }
+					class={ "cell", "free", "marked", "size-" + c.Size }
+					data-text={ c.Text }
+					data-difficulty={ string(c.Difficulty) }
+					data-bg={ c.Background }
+				>
+					@cellBody(c)
+				</div>
+			} else if interactive {
+				<button
+					type="button"
+					id={ "c" + strconv.Itoa(c.Index) }
+					class={ "cell", "size-" + c.Size }
+					data-text={ c.Text }
+					data-difficulty={ string(c.Difficulty) }
+					data-bg={ c.Background }
+					data-class:marked={ markedExpr(c.Index) }
+					data-on:click={ cellClickExpr(c.Index) }
+					data-on:contextmenu__prevent={ openSheetExpr(c.Index) }
+				>
+					@cellBody(c)
+				</button>
+			} else {
+				<div class={ "cell", "size-" + c.Size, templ.KV("free", c.Free()) }>
+					@cellBody(c)
+				</div>
+			}
+		}
+	</div>
+}
+
+templ cellBody(c Cell) {
+	if c.Background != "" {
+		<img class="bg" src={ c.Background } alt="" loading="lazy"/>
+	}
+	<span>{ c.Text }</span>
+}
+
+templ keys(v BoardView) {
+	<div class="keys" data-effect={ celebrateExpr }>
+		<div class="key-row">
+			for _, k := range v.Keys {
+				<div
+					class="key"
+					data-show={ keyShowExpr(k.Index) }
+					data-class:forged={ keyForgedExpr(k.Index) }
+					if k.Index >= 3 {
+						style="display: none"
+					}
+				>
+					<img class="unforged" src={ k.Unforged } alt="Unforged key"/>
+					<img class="forged" src={ k.Forged } alt="Forged key"/>
+				</div>
+			}
+		</div>
+		<p class="key-count" data-text={ keysTextExpr }>0 keys forged</p>
+	</div>
+}
+
+// sheet shows one spot's full text. A phone opens it with a tap, a large
+// screen with a long press or right click.
+templ sheet() {
+	<div class="backdrop" style="display: none" data-show={ sheetShowExpr } data-on:click={ sheetClose }>
+		<div class="sheet" role="dialog" aria-modal="true" data-on:click="evt.stopPropagation()">
+			<img class="sheet-bg" alt="" data-attr:src={ sheetBgExpr } data-show={ sheetHasBg }/>
+			<p class="sheet-difficulty" data-text={ sheetDiffExpr }></p>
+			<p class="sheet-text" data-text={ sheetTextExpr }></p>
+			<div class="sheet-actions">
+				<button type="button" data-on:click={ sheetClose }>Close</button>
+				<button
+					type="button"
+					class="primary"
+					data-show={ "!(" + sheetFreeExpr + ")" }
+					data-on:click={ sheetMarkExpr }
+					data-text={ sheetLabel }
+				>Mark</button>
+			</div>
+		</div>
+	</div>
+}
+
+templ vault() {
+	<div class="backdrop" style="display: none" data-show="$_vault" data-on:click={ vaultClose }>
+		<div class="vault" role="dialog" aria-modal="true">
+			<p class="vault-title">Vault unlocked!</p>
+			<p>You forged 3 keys. Keep going to forge more.</p>
+			<button type="button" class="primary" data-on:click={ vaultClose }>Keep playing</button>
+		</div>
+	</div>
+}
+
+templ printDialog() {
+	<dialog id="print" class="dialog">
+		<form method="post" action="/print" target="_blank">
+			<h2>Print boards</h2>
+			<p>
+				Each printed board is a new random board with a QR code, so players can
+				track it on a phone.
+			</p>
+			<label class="field">
+				<span>Boards</span>
+				<input type="number" name="count" min="1" max={ strconv.Itoa(MaxPrint) } value="2" required/>
+			</label>
+			<fieldset class="field">
+				<legend>Layout</legend>
+				<label><input type="radio" name="layout" value="landscape" checked/> Landscape, 2 boards per page</label>
+				<label><input type="radio" name="layout" value="portrait"/> Portrait, 1 board per page</label>
+			</fieldset>
+			<div class="dialog-actions">
+				<button type="button" data-on:click={ dialogClose("print") }>Cancel</button>
+				<button type="submit" class="primary" data-on:click={ dialogClose("print") }>Make and print</button>
+			</div>
+			<p class="hint">To print only this board, use your browser's Print command.</p>
+		</form>
+	</dialog>
+}
+
+templ suggestDialog(boardID string) {
+	<dialog
+		id="suggest"
+		class="dialog"
+		data-signals={ "{suggestion: '', website: '', board: " + js(boardID) + "}" }
+	>
+		@SuggestForm("")
+	</dialog>
+}
+
+// SuggestForm is the suggestion form. msg is an error to show, or empty.
+templ SuggestForm(msg string) {
+	<div id="suggest-body">
+		<h2>Suggest a spot</h2>
+		<p>Ideas for new spots, fixes to a spot, or anything else about the board.</p>
+		<textarea
+			rows="4"
+			maxlength="1000"
+			aria-label="Your suggestion"
+			placeholder="win a game with only creatures from one house"
+			data-bind:suggestion
+		></textarea>
+		<input class="hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" data-bind:website/>
+		if msg != "" {
+			<p class="error">{ msg }</p>
+		}
+		<div class="dialog-actions">
+			<button type="button" data-on:click={ dialogClose("suggest") }>Cancel</button>
+			<button
+				type="button"
+				class="primary"
+				data-attr:disabled="$suggestion.trim() === ''"
+				data-on:click="@post('/suggest')"
+			>Send</button>
+		</div>
+	</div>
+}
+
+// SuggestThanks replaces the form after a suggestion is stored.
+templ SuggestThanks() {
+	<div id="suggest-body">
+		<h2>Thanks!</h2>
+		<p>Your suggestion is saved.</p>
+		<div class="dialog-actions">
+			<button type="button" class="primary" data-on:click={ dialogClose("suggest") }>Close</button>
+		</div>
+	</div>
+}

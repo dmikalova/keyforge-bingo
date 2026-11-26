@@ -1,0 +1,31 @@
+package web
+
+// PrintPage lays out boards for printing: two to a landscape page or one to
+// a portrait page.
+templ PrintPage(pages [][]BoardView, layout, base string) {
+	@page("KeyForge Bingo · Print", "Printable KeyForge bingo boards.", base) {
+		<body class={ "print-page", layout }>
+			if layout == "portrait" {
+				<style>@page { size: portrait; margin: 10mm; }</style>
+			} else {
+				<style>@page { size: landscape; margin: 8mm; }</style>
+			}
+			<div class="print-toolbar">
+				<button type="button" class="primary" data-on:click="window.print()">Print</button>
+				<a href="/">Back to this week</a>
+			</div>
+			for _, boards := range pages {
+				<div class="sheet-page">
+					for _, v := range boards {
+						<section class="print-board">
+							@boardTitle(v)
+							@grid(v, false)
+							@qrBlock(v)
+						</section>
+					}
+				</div>
+			}
+			<script>window.addEventListener("load", () => window.print());</script>
+		</body>
+	}
+}

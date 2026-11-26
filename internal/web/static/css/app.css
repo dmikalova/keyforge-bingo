@@ -1,0 +1,669 @@
+@font-face {
+  font-family: "TeutonFett";
+  src: url("../font/TeutonFett-Regular.woff") format("woff");
+  font-display: swap;
+}
+
+:root {
+  --primary: #f5a623;
+  --primary-dark: #d48806;
+  --surface: #2b1d33;
+  --card: #3d2b47;
+  --on-surface: #f5f5f5;
+  --muted: #bcafc6;
+  --gold: #e0b040;
+  --paper: #f7f1e3;
+  --ink: #2b1d33;
+  --marked: #f5a623;
+  --radius: 10px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+  line-height: 1.4;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+a {
+  color: var(--primary);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Header */
+
+.top {
+  width: 100%;
+  max-width: 760px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 16px;
+}
+
+.brand {
+  font-family: "TeutonFett", serif;
+  font-size: 1.5rem;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .top {
+    padding: 0.6rem 16px;
+  }
+
+  .brand {
+    font-size: 1.2rem;
+  }
+
+  .actions {
+    gap: 0.35rem;
+  }
+
+  .actions button {
+    font-size: 0.8rem;
+    padding: 0.35rem 0.55rem;
+  }
+
+  .title .logo {
+    height: 2rem;
+  }
+
+  .grid {
+    gap: 2px;
+  }
+
+  .cell {
+    border-width: 1.5px;
+    padding: 3%;
+  }
+}
+
+.actions button,
+.dialog button,
+.sheet button,
+.vault button,
+.print-toolbar button {
+  background: var(--card);
+  color: var(--on-surface);
+  border: 1px solid #5a4466;
+  border-radius: 8px;
+  padding: 0.45rem 0.8rem;
+}
+
+button.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.link {
+  background: none;
+  border: none;
+  color: var(--primary);
+  text-decoration: underline;
+  padding: 0;
+}
+
+/* Board */
+
+main {
+  width: 100%;
+  max-width: 760px;
+  padding: 0 16px 2rem;
+}
+
+.weeknav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0 0.75rem;
+  color: var(--muted);
+}
+
+.weeknav .arrow {
+  font-size: 1.75rem;
+  line-height: 1;
+  text-decoration: none;
+  padding: 0 0.5rem;
+}
+
+.weeknav .disabled {
+  opacity: 0.3;
+}
+
+.weeknav .week {
+  position: relative;
+  cursor: pointer;
+}
+
+/* The date input covers the label, so a tap on the label opens the picker. */
+.weeknav input[type="date"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.weeknav .this-week {
+  font-size: 0.875rem;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.title .logo {
+  height: 2.75rem;
+  width: auto;
+}
+
+.title h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: "TeutonFett", serif;
+  font-weight: normal;
+  font-size: clamp(1.1rem, 4.5vw, 1.75rem);
+  line-height: 1.1;
+  text-align: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cell {
+  position: relative;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4%;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--gold);
+  border-radius: 4px;
+  font-family: "TeutonFett", serif;
+  text-align: center;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cell .bg {
+  position: absolute;
+  inset: 12%;
+  width: 76%;
+  height: 76%;
+  object-fit: contain;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.cell span {
+  position: relative;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  line-height: 1.05;
+}
+
+.cell.size-l span {
+  font-size: 15cqi;
+}
+
+.cell.size-m span {
+  font-size: 12.5cqi;
+}
+
+.cell.size-s span {
+  font-size: 10.5cqi;
+}
+
+.cell.marked {
+  background: var(--marked);
+  border-color: var(--primary-dark);
+}
+
+.cell.marked .bg {
+  opacity: 0.25;
+}
+
+/* A check on the spots the player marked, so they stand apart from the free
+   spots, which start marked. */
+.cell.marked:not(.free)::after {
+  content: "✓";
+  position: absolute;
+  top: 2%;
+  right: 6%;
+  font-family: system-ui, sans-serif;
+  font-size: 18cqi;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.cell.free {
+  cursor: default;
+}
+
+/* Keys */
+
+.keys {
+  margin: 1rem 0 0.5rem;
+  text-align: center;
+}
+
+.key-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.key {
+  width: 52px;
+  height: 52px;
+}
+
+.key img {
+  width: 100%;
+  height: 100%;
+}
+
+.key .forged,
+.key.forged .unforged {
+  display: none;
+}
+
+.key.forged .forged {
+  display: block;
+  animation: forge 0.4s ease-out;
+}
+
+.key:not(.forged) .unforged {
+  opacity: 0.6;
+}
+
+@keyframes forge {
+  from {
+    transform: rotateY(90deg) scale(0.8);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.key-count {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}
+
+.qr-block {
+  display: none;
+}
+
+.howto {
+  margin-top: 1rem;
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+}
+
+.howto summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.rules {
+  margin: 0.75rem 0 0.75rem 1.25rem;
+  display: grid;
+  gap: 0.4rem;
+  color: var(--muted);
+}
+
+/* Sheet and overlays */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgb(0 0 0 / 55%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  background: var(--paper);
+  color: var(--ink);
+  border-top: 4px solid var(--gold);
+  border-radius: 16px 16px 0 0;
+  padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  overflow: hidden;
+  animation: rise 0.18s ease-out;
+}
+
+@media (min-width: 641px) {
+  .backdrop {
+    align-items: center;
+  }
+
+  .sheet {
+    border-radius: 16px;
+    border: 4px solid var(--gold);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(30%);
+  }
+}
+
+.sheet-bg {
+  position: absolute;
+  right: -10%;
+  top: -10%;
+  width: 60%;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.sheet-difficulty {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  color: #7a5f86;
+}
+
+.sheet-text {
+  position: relative;
+  font-family: "TeutonFett", serif;
+  font-size: 1.6rem;
+  line-height: 1.15;
+  margin: 0.5rem 0 1.25rem;
+}
+
+.sheet-actions,
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.sheet .sheet-actions button {
+  padding: 0.7rem 1.2rem;
+}
+
+.vault {
+  margin: auto;
+  max-width: 360px;
+  background: var(--card);
+  border: 4px solid var(--gold);
+  border-radius: 16px;
+  padding: 1.5rem;
+  text-align: center;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.vault-title {
+  font-family: "TeutonFett", serif;
+  font-size: 2rem;
+  color: var(--primary);
+}
+
+/* Dialogs */
+
+.dialog {
+  margin: auto;
+  width: min(440px, calc(100% - 32px));
+  background: var(--card);
+  color: var(--on-surface);
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  padding: 1.25rem;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.dialog h2 {
+  font-family: "TeutonFett", serif;
+  font-weight: normal;
+  margin-bottom: 0.5rem;
+}
+
+.dialog p {
+  color: var(--muted);
+  margin-bottom: 0.75rem;
+}
+
+.dialog .field {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  border: none;
+}
+
+.dialog input[type="number"],
+.dialog textarea {
+  width: 100%;
+  background: var(--surface);
+  color: var(--on-surface);
+  border: 1px solid #5a4466;
+  border-radius: 8px;
+  padding: 0.5rem;
+  font: inherit;
+}
+
+.dialog .hint {
+  font-size: 0.8rem;
+  margin: 0.75rem 0 0;
+}
+
+.dialog .error {
+  color: #ff8a80;
+}
+
+/* The honeypot field: hidden from people, filled in by bots. */
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+}
+
+.site {
+  margin: auto 0 1.5rem;
+  padding-top: 1.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Print page on screen */
+
+.print-page {
+  padding: 1rem 16px;
+  gap: 1rem;
+}
+
+.print-toolbar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.sheet-page {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem;
+  background: #fff;
+  color: #000;
+  padding: 1rem;
+  border-radius: 6px;
+  width: 100%;
+  max-width: 1100px;
+}
+
+.print-board {
+  flex: 1 1 420px;
+  max-width: 520px;
+}
+
+.print-board .qr-block,
+.print-page .qr-block {
+  display: flex;
+}
+
+.qr-block {
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: #000;
+}
+
+.qr-block .qr {
+  width: 22mm;
+  height: 22mm;
+  flex: none;
+}
+
+.qr-block .url {
+  font-family: ui-monospace, monospace;
+}
+
+/* Print */
+
+@media print {
+  html,
+  body {
+    background: #fff;
+    color: #000;
+    min-height: 0;
+  }
+
+  .top,
+  .weeknav,
+  .keys,
+  .howto,
+  .backdrop,
+  .dialog,
+  .site,
+  .print-toolbar {
+    display: none !important;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .title h1 {
+    color: #000;
+  }
+
+  .cell.marked:not(.free)::after {
+    content: none;
+  }
+
+  .cell,
+  .cell.marked {
+    background: #fff;
+    border-color: var(--gold);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  main .qr-block {
+    display: flex;
+  }
+
+  .print-page {
+    padding: 0;
+  }
+
+  .sheet-page {
+    padding: 0;
+    border-radius: 0;
+    max-width: none;
+    flex-wrap: nowrap;
+    gap: 8mm;
+    break-after: page;
+  }
+
+  .sheet-page:last-of-type {
+    break-after: auto;
+  }
+
+  .print-board {
+    break-inside: avoid;
+    max-width: none;
+  }
+
+  /* Always half the page, so a lone last board does not grow past one page. */
+  .landscape .print-board {
+    flex: 0 0 calc(50% - 4mm);
+  }
+
+  .landscape .sheet-page {
+    justify-content: flex-start;
+  }
+
+  .portrait .print-board {
+    flex: 1 1 100%;
+  }
+}

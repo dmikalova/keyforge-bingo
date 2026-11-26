@@ -1,0 +1,496 @@
+// Package server holds the HTTP routes of keyforge-bingo.
+package server
+
+import (
+	"context"
+	cryptorand "crypto/rand"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"math/rand/v2"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/a-h/templ"
+	"github.com/starfederation/datastar-go/datastar"
+
+	"github.com/dmikalova/keyforge-bingo/internal/board"
+	"github.com/dmikalova/keyforge-bingo/internal/discord"
+	"github.com/dmikalova/keyforge-bingo/internal/spots"
+	"github.com/dmikalova/keyforge-bingo/internal/store"
+	"github.com/dmikalova/keyforge-bingo/internal/web"
+)
+
+// Store is the part of store.Store the server uses.
+type Store interface {
+	Board(ctx context.Context, id string) (board.Board, error)
+	ClaimWeek(ctx context.Context, week int, l board.Layout) (board.Board, error)
+	CreateRandom(ctx context.Context, id string, l board.Layout) error
+	AddSuggestion(ctx context.Context, text, boardID string) (int64, error)
+	MarkSuggestionSent(ctx context.Context, id int64) error
+}
+
+// Sender posts a message to Discord.
+type Sender interface {
+	Enabled() bool
+	Send(ctx context.Context, m discord.Message) error
+}
+
+// Options configure a Server.
+type Options struct {
+	Store   Store
+	Discord Sender
+	Logger  *slog.Logger
+	// Now is the clock. Nil means time.Now.
+	Now func() time.Time
+}
+
+// Limits on what one client can make. Each instance counts on its own.
+const (
+	// Random boards: a burst of 20, then one every 6 seconds.
+	randomEvery = 6 * time.Second
+	randomBurst = 20
+	// Printed boards share the random-board bucket's rate but allow a full
+	// print run in one burst.
+	printBurst = web.MaxPrint * 2
+	// Suggestions: a burst of 5, then one every 12 minutes.
+	suggestEvery = 12 * time.Minute
+	suggestBurst = 5
+
+	maxSuggestion = 1000
+	// idAttempts is how often a random board redraws a taken ID.
+	idAttempts   = 3
+	sendTimeout  = 15 * time.Second
+	queryTimeout = 10 * time.Second
+)
+
+// Server serves the board pages.
+type Server struct {
+	store   Store
+	discord Sender
+	log     *slog.Logger
+	now     func() time.Time
+
+	random  *limiter
+	print   *limiter
+	suggest *limiter
+
+	// weeks caches stored week boards. A stored board never changes.
+	mu    sync.RWMutex
+	weeks map[int]board.Board
+}
+
+// New returns a Server.
+func New(o Options) *Server {
+	s := &Server{
+		store:   o.Store,
+		discord: o.Discord,
+		log:     o.Logger,
+		now:     o.Now,
+		random:  newLimiter(randomEvery, randomBurst),
+		print:   newLimiter(randomEvery, printBurst),
+		suggest: newLimiter(suggestEvery, suggestBurst),
+		weeks:   map[int]board.Board{},
+	}
+
+	if s.now == nil {
+		s.now = time.Now
+	}
+
+	if s.log == nil {
+		s.log = slog.Default()
+	}
+
+	return s
+}
+
+// Handler returns the routes.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /{$}", s.currentWeek)
+	mux.HandleFunc("GET /week", s.weekOfDate)
+	mux.HandleFunc("GET /week/{n}", s.week)
+	mux.HandleFunc("GET /b/{id}", s.randomBoard)
+	mux.HandleFunc("POST /random", s.newRandom)
+	mux.HandleFunc("POST /print", s.printBoards)
+	mux.HandleFunc("POST /suggest", s.suggestion)
+	mux.Handle("GET /static/", web.StaticHandler())
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = io.WriteString(w, "ok")
+	})
+
+	return securityHeaders(mux)
+}
+
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("X-Frame-Options", "DENY")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) currentWeek(w http.ResponseWriter, r *http.Request) {
+	s.serveWeek(w, r, board.WeekOf(s.now()))
+}
+
+func (s *Server) week(w http.ResponseWriter, r *http.Request) {
+	n, err := strconv.Atoi(r.PathValue("n"))
+	if err != nil || n < 1 || n > board.WeekOf(s.now()) {
+		http.NotFound(w, r)
+
+		return
+	}
+
+	s.serveWeek(w, r, n)
+}
+
+// weekOfDate redirects the date picker's ?date=YYYY-MM-DD to that week.
+func (s *Server) weekOfDate(w http.ResponseWriter, r *http.Request) {
+	d, err := time.Parse(time.DateOnly, r.URL.Query().Get("date"))
+	n := board.WeekOf(d)
+
+	if err != nil || n < 1 {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+
+		return
+	}
+
+	n = min(n, board.WeekOf(s.now()))
+	http.Redirect(w, r, web.WeekURL(n), http.StatusSeeOther)
+}
+
+func (s *Server) serveWeek(w http.ResponseWriter, r *http.Request, n int) {
+	b, err := s.weekBoard(r.Context(), n)
+	if err != nil {
+		s.fail(w, "load a week's board", err, "week", n)
+
+		return
+	}
+
+	nav := web.WeekNav{Week: n, Current: board.WeekOf(s.now()), Start: board.WeekStart(n)}
+
+	// The current week's page changes at the week's end, so it is not cached.
+	w.Header().Set("Cache-Control", "no-cache")
+	s.render(w, r, web.BoardPage(web.NewBoardView(b, baseURL(r)), nav, baseURL(r)))
+}
+
+// weekBoard returns week n's board. The first request for a week lays out
+// a board and stores it; every later request reads the stored one.
+func (s *Server) weekBoard(ctx context.Context, n int) (board.Board, error) {
+	s.mu.RLock()
+	b, ok := s.weeks[n]
+	s.mu.RUnlock()
+
+	if ok {
+		return b, nil
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+
+	b, err := s.store.Board(ctx, board.WeekID(n))
+	if errors.Is(err, store.ErrNotFound) {
+		var l board.Layout
+
+		l, err = board.Generate(newRNG(), spots.Active())
+		if err != nil {
+			return board.Board{}, err
+		}
+
+		b, err = s.store.ClaimWeek(ctx, n, l)
+	}
+
+	if err != nil {
+		return board.Board{}, err
+	}
+
+	s.mu.Lock()
+	s.weeks[n] = b
+	s.mu.Unlock()
+
+	return b, nil
+}
+
+func (s *Server) randomBoard(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !board.ValidRandomID(id) {
+		http.NotFound(w, r)
+
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), queryTimeout)
+	defer cancel()
+
+	b, err := s.store.Board(ctx, id)
+	if errors.Is(err, store.ErrNotFound) {
+		http.NotFound(w, r)
+
+		return
+	}
+
+	if err != nil {
+		s.fail(w, "load a random board", err, "id", id)
+
+		return
+	}
+
+	nav := web.WeekNav{Current: board.WeekOf(s.now())}
+	s.render(w, r, web.BoardPage(web.NewBoardView(b, baseURL(r)), nav, baseURL(r)))
+}
+
+func (s *Server) newRandom(w http.ResponseWriter, r *http.Request) {
+	if !s.random.allow(clientIP(r), 1, s.now()) {
+		http.Error(
+			w,
+			"Too many new boards. Wait a minute and try again.",
+			http.StatusTooManyRequests,
+		)
+
+		return
+	}
+
+	b, err := s.makeRandom(r.Context())
+	if err != nil {
+		s.fail(w, "make a random board", err)
+
+		return
+	}
+
+	http.Redirect(w, r, web.BoardURL(b), http.StatusSeeOther)
+}
+
+// makeRandom lays out and stores a new random board.
+func (s *Server) makeRandom(ctx context.Context) (board.Board, error) {
+	l, err := board.Generate(newRNG(), spots.Active())
+	if err != nil {
+		return board.Board{}, err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
+	defer cancel()
+
+	for range idAttempts {
+		id := board.NewID()
+
+		err = s.store.CreateRandom(ctx, id, l)
+		if err == nil {
+			return board.Board{ID: id, Layout: l}, nil
+		}
+
+		if !errors.Is(err, store.ErrIDTaken) {
+			return board.Board{}, err
+		}
+	}
+
+	return board.Board{}, err
+}
+
+func (s *Server) printBoards(w http.ResponseWriter, r *http.Request) {
+	count, err := strconv.Atoi(r.FormValue("count"))
+	if err != nil || count < 1 || count > web.MaxPrint {
+		http.Error(
+			w,
+			fmt.Sprintf("Choose from 1 to %d boards.", web.MaxPrint),
+			http.StatusBadRequest,
+		)
+
+		return
+	}
+
+	layout := r.FormValue("layout")
+	perPage := 2
+
+	if layout != "portrait" {
+		layout = "landscape"
+	} else {
+		perPage = 1
+	}
+
+	if !s.print.allow(clientIP(r), count, s.now()) {
+		http.Error(
+			w,
+			"Too many boards. Wait a few minutes and try again.",
+			http.StatusTooManyRequests,
+		)
+
+		return
+	}
+
+	base := baseURL(r)
+	pages := make([][]web.BoardView, 0, (count+perPage-1)/perPage)
+
+	for i := range count {
+		b, err := s.makeRandom(r.Context())
+		if err != nil {
+			s.fail(w, "make a board to print", err)
+
+			return
+		}
+
+		if i%perPage == 0 {
+			pages = append(pages, nil)
+		}
+
+		pages[len(pages)-1] = append(pages[len(pages)-1], web.NewBoardView(b, base))
+	}
+
+	s.render(w, r, web.PrintPage(pages, layout, base))
+}
+
+// suggestSignals are the Datastar signals the suggestion form sends.
+type suggestSignals struct {
+	Suggestion string `json:"suggestion"`
+	// Website is the honeypot. People never see it, so only bots fill it.
+	Website string `json:"website"`
+	Board   string `json:"board"`
+}
+
+func (s *Server) suggestion(w http.ResponseWriter, r *http.Request) {
+	var in suggestSignals
+	if err := datastar.ReadSignals(r, &in); err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+
+		return
+	}
+
+	sse := datastar.NewSSE(w, r)
+	text := strings.TrimSpace(in.Suggestion)
+
+	switch {
+	case in.Website != "":
+		// Answer a bot as if it worked, so it learns nothing.
+		s.patch(sse, web.SuggestThanks())
+
+		return
+	case text == "":
+		s.patch(sse, web.SuggestForm("Write a suggestion first."))
+
+		return
+	case len([]rune(text)) > maxSuggestion:
+		s.patch(sse, web.SuggestForm(fmt.Sprintf("Keep it under %d characters.", maxSuggestion)))
+
+		return
+	case !s.suggest.allow(clientIP(r), 1, s.now()):
+		s.patch(sse, web.SuggestForm("That's a lot of suggestions! Try again later."))
+
+		return
+	}
+
+	boardID := in.Board
+	if boardID != "" && !board.ValidRandomID(boardID) && !strings.HasPrefix(boardID, "w") {
+		boardID = ""
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), queryTimeout)
+	defer cancel()
+
+	id, err := s.store.AddSuggestion(ctx, text, boardID)
+	if err != nil {
+		s.log.Error("store a suggestion", "error", err)
+		s.patch(sse, web.SuggestForm("Something went wrong. Try again later."))
+
+		return
+	}
+
+	s.sendSuggestion(r.Context(), id, text, boardID, baseURL(r))
+	s.patch(sse, web.SuggestThanks())
+}
+
+// sendSuggestion posts a stored suggestion to Discord. A failure is logged
+// and nothing more: the suggestion is already safe in the database.
+func (s *Server) sendSuggestion(ctx context.Context, id int64, text, boardID, base string) {
+	if s.discord == nil || !s.discord.Enabled() {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sendTimeout)
+	defer cancel()
+
+	boardLink := ""
+	if boardID != "" {
+		boardLink = base + boardPath(boardID)
+	}
+
+	err := s.discord.Send(ctx, discord.Message{
+		Title:  "Bingo suggestion #" + strconv.FormatInt(id, 10),
+		Body:   text,
+		Fields: []discord.Field{{Name: "Board", Value: boardLink}},
+	})
+	if err != nil {
+		s.log.Error("send a suggestion to Discord", "error", err, "suggestion", id)
+
+		return
+	}
+
+	if err := s.store.MarkSuggestionSent(ctx, id); err != nil {
+		s.log.Error("mark a suggestion sent", "error", err, "suggestion", id)
+	}
+}
+
+func boardPath(id string) string {
+	if n, ok := strings.CutPrefix(id, "w"); ok {
+		return "/week/" + n
+	}
+
+	return "/b/" + id
+}
+
+func (s *Server) patch(sse *datastar.ServerSentEventGenerator, c templ.Component) {
+	if err := sse.PatchElementTempl(c); err != nil {
+		s.log.Warn("patch the suggestion form", "error", err)
+	}
+}
+
+func (s *Server) render(w http.ResponseWriter, r *http.Request, c templ.Component) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+
+	if err := c.Render(r.Context(), w); err != nil {
+		s.log.Error("render a page", "error", err, "path", r.URL.Path)
+	}
+}
+
+func (s *Server) fail(w http.ResponseWriter, what string, err error, attrs ...any) {
+	s.log.Error(what, append([]any{"error", err}, attrs...)...)
+	http.Error(w, "Something went wrong. Try again in a moment.", http.StatusInternalServerError)
+}
+
+// baseURL is the scheme and host the client used. Cloud Run ends TLS in
+// front of the service and says so in X-Forwarded-Proto.
+func baseURL(r *http.Request) string {
+	scheme := "https"
+	if p := r.Header.Get("X-Forwarded-Proto"); p != "" {
+		scheme = p
+	} else if r.TLS == nil && isLocal(r.Host) {
+		scheme = "http"
+	}
+
+	return scheme + "://" + r.Host
+}
+
+func isLocal(host string) bool {
+	return strings.HasPrefix(host, "localhost") || strings.HasPrefix(host, "127.0.0.1") ||
+		strings.HasPrefix(host, "[::1]")
+}
+
+// newRNG returns a generator seeded from crypto/rand, so boards cannot be
+// predicted.
+func newRNG() *rand.Rand {
+	var seed [16]byte
+
+	_, _ = cryptorand.Read(seed[:]) // crypto/rand.Read never fails.
+
+	return rand.New(
+		rand.NewPCG(binary.LittleEndian.Uint64(seed[:8]), binary.LittleEndian.Uint64(seed[8:])),
+	)
+}

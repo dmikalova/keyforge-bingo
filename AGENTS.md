@@ -1,0 +1,55 @@
+# keyforge-bingo
+
+Conventions for this repository. The plan is in `docs/plan.md` and the
+vocabulary in `CONTEXT.md`.
+
+## Validation
+
+Run `mage ci:fix && mage ci:check` before calling work done. It must print
+`ALL GREEN`. The build step also fails when a `.templ` file changed without
+`mage templ`.
+
+## Package layout
+
+| Path                 | Role                                                     |
+| -------------------- | -------------------------------------------------------- |
+| `cmd/keyforge-bingo` | The Cloud Run entrypoint: load, connect, serve           |
+| `internal/spots`     | Every spot and the title words, as a Go literal          |
+| `internal/board`     | Board layout rules, weeks and board IDs                  |
+| `internal/store`     | The Postgres queries                                     |
+| `internal/server`    | The routes, rate limits and the suggestion flow          |
+| `internal/web`       | templ pages, view models and the embedded static files   |
+| `internal/discord`   | The suggestion webhook sender, ported from den           |
+| `internal/config`    | Reading `/secrets/config.json` and validating it         |
+| `db/schema.hcl`      | The Atlas schema that CI applies to Supabase             |
+
+## Rules
+
+- **Spot IDs are permanent.** Stored boards refer to spots by ID. Never
+  delete a spot or reuse an ID: set `Retired: true`. Raise `highestID` in
+  `internal/spots/spots_test.go` when you add a spot.
+- **A stored board never changes.** The store keeps the whole layout. Do not
+  derive a board from a seed.
+- **The database decides the week's board.** A week is claimed with an insert
+  that does nothing on conflict, then read back. Do not replace it with a read
+  followed by a write.
+- **Progress stays in the browser.** The board page keeps marks in
+  `localStorage` through `internal/web/static/js/bingo.js`. The server never
+  receives them. Signals that must stay local start with `_`, so Datastar
+  does not send them with `@post`.
+- **Commit the generated templ code.** Run `mage templ` after editing a
+  `.templ` file.
+- **`/health` never touches the database.**
+- **The Discord webhook URL is a credential.** It never appears in a log or an
+  error.
+
+## Talking to Supabase
+
+The connection string is the transaction pooler on port 6543. That pooler
+hands a different backend to each statement, so prepared statements do not
+survive. `internal/store` sets `pgx.QueryExecModeSimpleProtocol` and zeroes
+both caches. Do not remove those lines.
+
+Migrations run in CI, not at boot. CI finds `db/schema.hcl`, reads
+`DATABASE_URL_SESSION` from the `keyforge-bingo-config` secret and runs
+`atlas schema apply` against the `keyforge_bingo` schema. It refuses to drop.
