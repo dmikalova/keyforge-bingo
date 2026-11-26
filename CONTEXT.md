@@ -14,7 +14,8 @@ How hard a spot is: free, easy, medium, hard or impossible.
 ## Category
 
 A group of spots that must not share a board. When a board takes a spot, the
-other spots of its category leave the pool for that board.
+other spots of its category leave the pool for that board. A board picks a
+category first, then a spot of that category.
 
 ## Retired spot
 

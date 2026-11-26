@@ -5,6 +5,10 @@
 // column n, then the rows are shuffled. One board in twelve swaps one row's
 // hard spot for an impossible one. Taking a spot removes every other spot of
 // its category from the pool for that board.
+//
+// One change from the old rules: a pick takes a random category first, then a
+// spot of that category. The old pick took any spot, so the large house
+// matchup category was on every board.
 package board
 
 import (
@@ -147,21 +151,33 @@ func (g *generator) row(index int, impossible bool) ([]int, error) {
 }
 
 // take removes a random spot of difficulty d from the pool, along with every
-// other spot of its category.
+// other spot of its category. It picks a category first, then a spot in that
+// category, so a category with many spots is on no more boards than a
+// category with few.
 func (g *generator) take(d spots.Difficulty) (spots.Spot, error) {
-	var candidates []int
+	var categories []spots.Category
 
-	for i, s := range g.pool {
-		if s.Difficulty == d {
-			candidates = append(candidates, i)
+	for _, s := range g.pool {
+		if s.Difficulty == d && !slices.Contains(categories, s.Category) {
+			categories = append(categories, s.Category)
 		}
 	}
 
-	if len(candidates) == 0 {
+	if len(categories) == 0 {
 		return spots.Spot{}, fmt.Errorf("%w: no %s spots left", ErrPoolTooSmall, d)
 	}
 
-	s := g.pool[candidates[g.rng.IntN(len(candidates))]]
+	category := pick(g.rng, categories)
+
+	var candidates []spots.Spot
+
+	for _, s := range g.pool {
+		if s.Difficulty == d && s.Category == category {
+			candidates = append(candidates, s)
+		}
+	}
+
+	s := pick(g.rng, candidates)
 
 	g.pool = slices.DeleteFunc(g.pool, func(o spots.Spot) bool {
 		return o.ID == s.ID || o.Category == s.Category

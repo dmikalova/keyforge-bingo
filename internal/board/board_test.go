@@ -3,6 +3,7 @@ package board
 import (
 	"errors"
 	"math/rand/v2"
+	"slices"
 	"testing"
 	"time"
 
@@ -178,5 +179,43 @@ func TestIDs(t *testing.T) {
 		if ValidRandomID(bad) {
 			t.Errorf("ValidRandomID(%q) = true", bad)
 		}
+	}
+}
+
+// A big category gets the same share of picks as a small one: take picks a
+// category first, then a spot in it.
+func TestTakeGivesEachCategoryAFairShare(t *testing.T) {
+	var pool []spots.Spot
+
+	for i := range 100 {
+		pool = append(pool, spots.Spot{ID: i, Difficulty: spots.Medium, Category: "big"})
+	}
+
+	pool = append(pool,
+		spots.Spot{ID: 100, Difficulty: spots.Medium, Category: "small-1"},
+		spots.Spot{ID: 101, Difficulty: spots.Medium, Category: "small-2"},
+		spots.Spot{ID: 102, Difficulty: spots.Medium, Category: "small-3"},
+	)
+
+	const draws = 4000
+
+	big := 0
+
+	for seed := range uint64(draws) {
+		g := generator{rng: rand.New(rand.NewPCG(seed, 1)), pool: slices.Clone(pool)}
+
+		s, err := g.take(spots.Medium)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if s.Category == "big" {
+			big++
+		}
+	}
+
+	// The fair share is 1 in 4.
+	if share := float64(big) / draws; share < 0.2 || share > 0.3 {
+		t.Errorf("the big category got %.2f of the picks, want about 0.25", share)
 	}
 }

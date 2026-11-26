@@ -37,9 +37,14 @@ their phone.
 
 ## Board rules
 
-The rules are the same as in the old generator.
+The rules are the same as in the old generator, with one change: the pick of
+a spot.
 
 - The board is 6x6.
+- To pick a spot of a difficulty, pick a category at random first. Then pick
+  a spot of that category. A category with many spots (the house matchups)
+  gets the same share as a category with few spots. The old generator picked
+  from all spots, so a house matchup was on every board.
 - Each row has 2 easy, 2 medium, 1 hard and 1 free spot.
 - The free spot of row `n` goes in column `n`. Then the rows are shuffled.
 - A board has one impossible row (the hard spot becomes impossible) with a
