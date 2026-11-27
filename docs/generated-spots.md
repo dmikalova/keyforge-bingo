@@ -21,10 +21,11 @@ This plan makes spot families from the keyforge-data card dataset. Today all
 
 ## The data
 
-- The dataset is `data/cards.json` in the public bucket
-  `mklv-keyforge-cards-public`. The keyforge-data publisher writes it. The
-  `card` package of keyforge-data has the types.
-- `data.keyforge.cards` does not resolve yet (2026-11-26). The bucket file is
+- The pointer `data/latest.json` in the public bucket
+  `mklv-keyforge-cards-public` names the current dataset version file,
+  `data/cards/<version>.json` (keyforge-data ADR 0007). The keyforge-data
+  publisher writes both. The `card` package of keyforge-data has the types.
+- `data.keyforge.cards` does not resolve yet (2026-11-26). The bucket files are
   live.
 - Each card has: the house, the type, the traits, the power, the armor, the
   printed Æmber, the keywords with numbers, the ability triggers, the Enhance
@@ -148,9 +149,9 @@ A committed file `internal/spots/overrides.go` changes generated spots:
 
 ## The generator
 
-- `mage spots:generate` reads `data/cards.json` from the bucket. It writes
-  `internal/spots/generated.go` and `internal/spots/registry.json`. It uploads
-  the missing art crops.
+- `mage spots:generate` reads `data/latest.json` and then the version file
+  that it names. It writes `internal/spots/generated.go` and
+  `internal/spots/registry.json`. It uploads the missing art crops.
 - The output is deterministic: the same dataset gives the same file.
 - The generated spots join the hand-written spots in `spots.All`.
 
