@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/dmikalova/project-standards/web/compress"
 	"github.com/starfederation/datastar-go/datastar"
 
 	"github.com/dmikalova/keyforge-bingo/internal/board"
@@ -130,7 +131,7 @@ func (s *Server) Handler() http.Handler {
 		_, _ = io.WriteString(w, "ok")
 	})
 
-	return limit(securityHeaders(mux))
+	return limit(compress.Wrap(securityHeaders(mux), compress.Default))
 }
 
 func securityHeaders(next http.Handler) http.Handler {
