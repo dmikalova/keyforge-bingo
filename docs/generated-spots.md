@@ -127,33 +127,51 @@ useless artifact.
 
 Boards store spot IDs. A generated spot must keep its ID for all time.
 
-- Give each generated spot a key, for example `house-pair:brobnar:dis`,
-  `trait:giant:3` or `card:bad-penny-shadows`.
-- Keep a committed registry: `internal/spots/registry.json`, key to ID.
-- Map the existing hand-written spots of a generated family into the
-  registry. They keep their IDs.
-- A new key gets the next free ID.
-- A key that the generator no longer makes stays in the registry. Its spot
-  becomes `Retired`.
-- A test fails if a registry ID changes, if 2 keys share an ID, or if a
-  generated spot has no registry entry.
+- Each generated spot has a `Key`, for example
+  `house-matchup:brobnar:dis`, `trait:giant:3` or `card:bad-penny-shadows`.
+  A hand-written spot has no key.
+- `internal/spots/generated.go` is the record of the keys and their IDs.
+  The generator reads it through `spots.All` before it writes it again.
+- A key that is in `generated.go` keeps its ID.
+- A new key takes the ID of a hand-written spot with the same text and
+  category. The generator moves that spot from `data.go` to `generated.go`.
+  If the family gives the spot another difficulty or background, the run
+  reports the key as changed.
+- Any other new key gets the next free ID.
+- A key that the generator no longer makes stays in `generated.go`, with
+  `Retired: true`. If the key comes back, the spot is active again.
+- `internal/spotgen` has the tests of these rules.
+
+Open item: `TestIDsArePermanent` compares the IDs with `highestID` in
+`internal/spots/spots_test.go`. A run that adds spots must raise it. Move the
+constant to a file that the generator can update before the first family that
+adds spots (step 4).
 
 ## Overrides
 
-A committed file `internal/spots/overrides.go` changes generated spots:
+The file `internal/spotgen/overrides.go` holds the choices that the data
+cannot make:
 
-- Drop a key.
-- Change the text of a key.
-- Change the difficulty of a key.
-- Pin the threshold of a family.
+- `ExcludedHouses`: the houses that have no spots. Now Elders and Ironyx
+  Rebels, with 8 cards each.
+- `RareHouses`: a matchup with one of these houses is impossible. Now
+  Keyraken and Ouboros.
+- `Dropped`: the keys that have no spot.
+- `Texts`: a new text for a key.
+- `Difficulties`: a new difficulty for a key.
+- Later: the thresholds of a family.
 
 ## The generator
 
 - `mage spots:generate` reads `data/latest.json` and then the version file
-  that it names. It writes `internal/spots/generated.go` and
-  `internal/spots/registry.json`. It uploads the missing art crops.
-- The output is deterministic: the same dataset gives the same file.
-- The generated spots join the hand-written spots in `spots.All`.
+  that it names. Set `SPOTS_DATASET` to a file to read a dataset from disk.
+- It writes `internal/spots/generated.go`, removes the adopted spots from
+  `internal/spots/data.go`, and prints the keys that it added, changed,
+  retired and revived. Then it runs `ci:fix`.
+- The output is deterministic: the same dataset gives the same files. A
+  second run with no new data changes nothing.
+- Later, it uploads the missing art crops.
+- There is no CI check for new data. The weekly job finds new data.
 
 ## The weekly job
 
@@ -177,12 +195,14 @@ Open items for the job:
 ## Steps
 
 1. Done: pick a category first, then a spot.
-2. Add the registry. Map the existing house, trait, keyword, rarity and
-   upgrade spots into it.
-3. Write `mage spots:generate` with the house matchup family only. Check that
-   the output matches the 256 hand-written matchups and their IDs.
-4. Add the named card family. Give the difficulty counts to the user for
-   review.
+2. Done: the `Key` field, the `internal/spotgen` package and
+   `mage spots:generate`.
+3. Done: the house matchup family. It adopted the 256 hand-written matchups
+   with their IDs. It made 2 matchups impossible that `data.go` had as
+   medium: Unfathomable vs Keyraken and Unfathomable vs Ouboros. Every other
+   Keyraken and Ouboros matchup was already impossible.
+4. Move `highestID`. Add the named card family. Give the difficulty counts to
+   the user for review.
 5. Add the trait family with the rarity weights. Give the band thresholds to
    the user for review.
 6. Add the other phase 1 families, one family per commit.

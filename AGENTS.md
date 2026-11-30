@@ -11,23 +11,27 @@ Run `mage ci:fix && mage ci:check` before calling work done. It must print
 
 ## Package layout
 
-| Path                 | Role                                                     |
-| -------------------- | -------------------------------------------------------- |
-| `cmd/keyforge-bingo` | The Cloud Run entrypoint: load, connect, serve           |
-| `internal/spots`     | Every spot and the title words, as a Go literal          |
-| `internal/board`     | Board layout rules, weeks and board IDs                  |
-| `internal/store`     | The Postgres queries                                     |
-| `internal/server`    | The routes, rate limits and the suggestion flow          |
-| `internal/web`       | templ pages, view models and the embedded static files   |
-| `internal/discord`   | The suggestion webhook sender, ported from den           |
-| `internal/config`    | Reading `/secrets/config.json` and validating it         |
-| `db/schema.hcl`      | The Atlas schema that CI applies to Supabase             |
+| Path                 | Role                                                        |
+| -------------------- | ----------------------------------------------------------- |
+| `cmd/keyforge-bingo` | The Cloud Run entrypoint: load, connect, serve              |
+| `internal/spots`     | Every spot and the title words, as a Go literal             |
+| `internal/spotgen`   | Makes spots from the card dataset for `mage spots:generate` |
+| `internal/board`     | Board layout rules, weeks and board IDs                     |
+| `internal/store`     | The Postgres queries                                        |
+| `internal/server`    | The routes, rate limits and the suggestion flow             |
+| `internal/web`       | templ pages, view models and the embedded static files      |
+| `internal/discord`   | The suggestion webhook sender, ported from den              |
+| `internal/config`    | Reading `/secrets/config.json` and validating it            |
+| `db/schema.hcl`      | The Atlas schema that CI applies to Supabase                |
 
 ## Rules
 
 - **Spot IDs are permanent.** Stored boards refer to spots by ID. Never
   delete a spot or reuse an ID: set `Retired: true`. Raise `highestID` in
   `internal/spots/spots_test.go` when you add a spot.
+- **Do not edit `internal/spots/generated.go`.** Run `mage spots:generate`.
+  To change a generated spot, edit `internal/spotgen/overrides.go` and run
+  it again. Plan: `docs/generated-spots.md`.
 - **A stored board never changes.** The store keeps the whole layout. Do not
   derive a board from a seed.
 - **The database decides the week's board.** A week is claimed with an insert

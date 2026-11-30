@@ -3,7 +3,12 @@
 // The data is a Go literal, so the compiler checks each difficulty and
 // category. Stored boards refer to spots by ID, so an ID is permanent: never
 // reuse or remove one. Set Retired to take a spot out of new boards.
+//
+// A person writes the spots in data.go. `mage spots:generate` writes the spots
+// in generated.go from the keyforge-data card dataset.
 package spots
+
+import "slices"
 
 // Difficulty is how hard a spot is to get in one event.
 type Difficulty string
@@ -32,7 +37,14 @@ type Spot struct {
 	// Retired spots stay so old boards still render, but new boards never
 	// pick them.
 	Retired bool
+	// Key names a generated spot, for example "house-matchup:brobnar:dis".
+	// The generator keeps the ID of a key for all time. It is empty for a
+	// hand-written spot.
+	Key string
 }
+
+// all is every spot: the hand-written ones, then the generated ones.
+var all = slices.Concat(handWritten, generated)
 
 // byID indexes all once at start-up.
 var byID = func() map[int]Spot {
