@@ -2,8 +2,9 @@
 //
 // A family turns the dataset into candidates. Build gives each candidate an
 // ID: the ID of the spot with the same key, or the ID of a hand-written spot
-// with the same text and category, or the next free ID. A generated spot that
-// no family makes any more stays, retired, because stored boards refer to it.
+// with the same text and category, or the next free ID. A spot keeps its old
+// background when the family gives none. A generated spot that no family
+// makes any more stays, retired, because stored boards refer to it.
 // `mage spots:generate` writes the result to internal/spots/generated.go.
 package spotgen
 
@@ -82,6 +83,7 @@ func Build(candidates []Candidate, existing []spots.Spot) (Result, error) {
 
 		if old, ok := byKey[c.Key]; ok {
 			s.ID = old.ID
+			keepBackground(&s, old)
 
 			switch {
 			case old.Retired:
@@ -92,6 +94,7 @@ func Build(candidates []Candidate, existing []spots.Spot) (Result, error) {
 		} else if hw, ok := handWritten[matchKey(c.Category, c.Text)]; ok {
 			s.ID = hw.ID
 			res.Adopted = append(res.Adopted, hw.ID)
+			keepBackground(&s, hw)
 
 			// The family can differ from the person in the difficulty or the
 			// background. Show it.
@@ -133,3 +136,11 @@ func Build(candidates []Candidate, existing []spots.Spot) (Result, error) {
 }
 
 func matchKey(c spots.Category, text string) string { return string(c) + "\x00" + text }
+
+// keepBackground keeps the background of the old spot when the family gives
+// none, so an adopted hand-written spot keeps its image.
+func keepBackground(s *spots.Spot, old spots.Spot) {
+	if s.Background == "" {
+		s.Background = old.Background
+	}
+}

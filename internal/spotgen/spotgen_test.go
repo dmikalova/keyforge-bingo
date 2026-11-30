@@ -275,3 +275,33 @@ func TestRaiseHighestID(t *testing.T) {
 		t.Error("no error without the constant")
 	}
 }
+
+func TestBuildKeepsABackground(t *testing.T) {
+	existing := []spots.Spot{
+		{
+			ID:         1,
+			Difficulty: spots.Medium,
+			Category:   spots.HouseCombo,
+			Background: "giant",
+			Text:       "hand",
+		},
+		{
+			ID:         2,
+			Key:        "k",
+			Difficulty: spots.Medium,
+			Category:   spots.HouseCombo,
+			Background: "brobnar",
+			Text:       "k",
+		},
+	}
+
+	res, err := Build([]Candidate{cand("adopted", "hand"), cand("k", "k")}, existing)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if res.Spots[0].Background != "giant" || res.Spots[1].Background != "brobnar" ||
+		len(res.Changed) != 0 {
+		t.Errorf("result = %+v", res)
+	}
+}

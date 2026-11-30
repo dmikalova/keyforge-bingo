@@ -18,6 +18,7 @@ func Candidates(ds card.Dataset, hasBackground Backgrounds) []Candidate {
 
 	out = append(out, houseMatchups(ds, hasBackground)...)
 	out = append(out, namedCards(ds)...)
+	out = append(out, traitCounts(ds, hasBackground)...)
 
 	return applyOverrides(out)
 }

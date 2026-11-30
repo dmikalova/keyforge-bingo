@@ -921,18 +921,12 @@ var handWritten = []Spot{
 
 	// traits
 	{
-		ID:         265,
-		Difficulty: Easy,
-		Category:   TraitEasy,
-		Background: "brobnar",
-		Text:       "3 Giant trait cards in play",
-	},
-	{
 		ID:         266,
 		Difficulty: Medium,
 		Category:   TraitMedium,
 		Background: "brobnar",
 		Text:       "2 Goblin trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         267,
@@ -940,6 +934,7 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "brobnar",
 		Text:       "Bräkken trait card in play",
+		Retired:    true,
 	},
 	{
 		ID:         268,
@@ -947,6 +942,7 @@ var handWritten = []Spot{
 		Category:   TraitEasy,
 		Background: "dis",
 		Text:       "3 Demon trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         269,
@@ -954,6 +950,7 @@ var handWritten = []Spot{
 		Category:   TraitMedium,
 		Background: "dis",
 		Text:       "2 Imp trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         270,
@@ -961,6 +958,7 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "dis",
 		Text:       "Sin trait card in play",
+		Retired:    true,
 	},
 	{
 		ID:         271,
@@ -968,6 +966,7 @@ var handWritten = []Spot{
 		Category:   TraitEasy,
 		Background: "ekwidon",
 		Text:       "3 Merchant trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         272,
@@ -975,6 +974,7 @@ var handWritten = []Spot{
 		Category:   TraitMedium,
 		Background: "ekwidon",
 		Text:       "2 Getrookya trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         273,
@@ -982,6 +982,7 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "ekwidon",
 		Text:       "Artisan trait card in play",
+		Retired:    true,
 	},
 	{
 		ID:         274,
@@ -989,6 +990,7 @@ var handWritten = []Spot{
 		Category:   TraitEasy,
 		Background: "geistoid",
 		Text:       "3 Specter trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         275,
@@ -996,6 +998,7 @@ var handWritten = []Spot{
 		Category:   TraitMedium,
 		Background: "geistoid",
 		Text:       "2 Robot trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         276,
@@ -1003,6 +1006,7 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "geistoid",
 		Text:       "Clock trait card in play",
+		Retired:    true,
 	},
 	{
 		ID:         277,
@@ -1010,6 +1014,7 @@ var handWritten = []Spot{
 		Category:   TraitEasy,
 		Background: "logos",
 		Text:       "3 Cyborg trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         278,
@@ -1017,6 +1022,7 @@ var handWritten = []Spot{
 		Category:   TraitMedium,
 		Background: "logos",
 		Text:       "2 Scientist trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         279,
@@ -1024,6 +1030,7 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "logos",
 		Text:       "Shapeshifter trait card in play",
+		Retired:    true,
 	},
 	{
 		ID:         280,
@@ -1031,6 +1038,7 @@ var handWritten = []Spot{
 		Category:   TraitEasy,
 		Background: "mars",
 		Text:       "3 Martian trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         281,
@@ -1038,6 +1046,7 @@ var handWritten = []Spot{
 		Category:   TraitMedium,
 		Background: "mars",
 		Text:       "2 Soldier trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         282,
@@ -1045,20 +1054,7 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "mars",
 		Text:       "Ironyx trait card in play",
-	},
-	{
-		ID:         283,
-		Difficulty: Easy,
-		Category:   TraitEasy,
-		Background: "sanctum",
-		Text:       "3 Knight trait cards in play",
-	},
-	{
-		ID:         284,
-		Difficulty: Medium,
-		Category:   TraitMedium,
-		Background: "sanctum",
-		Text:       "2 Monk trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         285,
@@ -1066,6 +1062,7 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "sanctum",
 		Text:       "Spirit trait card in play",
+		Retired:    true,
 	},
 	{
 		ID:         286,
@@ -1073,6 +1070,7 @@ var handWritten = []Spot{
 		Category:   TraitEasy,
 		Background: "saurian",
 		Text:       "3 Dinosaur trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         287,
@@ -1080,6 +1078,7 @@ var handWritten = []Spot{
 		Category:   TraitMedium,
 		Background: "saurian",
 		Text:       "2 Politician trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         288,
@@ -1087,13 +1086,7 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "saurian",
 		Text:       "Philosopher trait card in play",
-	},
-	{
-		ID:         289,
-		Difficulty: Easy,
-		Category:   TraitEasy,
-		Background: "shadows",
-		Text:       "3 Thief trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         290,
@@ -1101,6 +1094,7 @@ var handWritten = []Spot{
 		Category:   TraitMedium,
 		Background: "shadows",
 		Text:       "2 Elf trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         291,
@@ -1108,6 +1102,7 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "shadows",
 		Text:       "Rat trait card in play",
+		Retired:    true,
 	},
 	{
 		ID:         292,
@@ -1115,6 +1110,7 @@ var handWritten = []Spot{
 		Category:   TraitEasy,
 		Background: "skyborn",
 		Text:       "3 Stormkin trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         293,
@@ -1122,6 +1118,7 @@ var handWritten = []Spot{
 		Category:   TraitMedium,
 		Background: "skyborn",
 		Text:       "2 Raptrix trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         294,
@@ -1129,6 +1126,7 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "skyborn",
 		Text:       "J'Reen trait card in play",
+		Retired:    true,
 	},
 	{
 		ID:         295,
@@ -1136,6 +1134,7 @@ var handWritten = []Spot{
 		Category:   TraitEasy,
 		Background: "star-alliance",
 		Text:       "3 Alien trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         296,
@@ -1143,6 +1142,7 @@ var handWritten = []Spot{
 		Category:   TraitMedium,
 		Background: "star-alliance",
 		Text:       "2 Krxix trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         297,
@@ -1150,6 +1150,7 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "star-alliance",
 		Text:       "Handuhan trait card in play",
+		Retired:    true,
 	},
 	{
 		ID:         298,
@@ -1157,6 +1158,7 @@ var handWritten = []Spot{
 		Category:   TraitEasy,
 		Background: "unfathomable",
 		Text:       "3 Aquan trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         299,
@@ -1164,6 +1166,7 @@ var handWritten = []Spot{
 		Category:   TraitMedium,
 		Background: "unfathomable",
 		Text:       "2 Arm trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         300,
@@ -1171,6 +1174,7 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "unfathomable",
 		Text:       "1 Priest trait card in play",
+		Retired:    true,
 	},
 	{
 		ID:         301,
@@ -1178,13 +1182,7 @@ var handWritten = []Spot{
 		Category:   TraitEasy,
 		Background: "untamed",
 		Text:       "3 Witch trait cards in play",
-	},
-	{
-		ID:         302,
-		Difficulty: Medium,
-		Category:   TraitMedium,
-		Background: "untamed",
-		Text:       "2 Insect trait cards in play",
+		Retired:    true,
 	},
 	{
 		ID:         303,
@@ -1192,18 +1190,57 @@ var handWritten = []Spot{
 		Category:   TraitHard,
 		Background: "untamed",
 		Text:       "Niffle trait card in play",
+		Retired:    true,
 	},
-	{ID: 304, Difficulty: Easy, Category: TraitEasy, Text: "3 Item trait cards in play"},
-	{ID: 305, Difficulty: Medium, Category: TraitMedium, Text: "2 Location trait cards in play"},
-	{ID: 306, Difficulty: Hard, Category: TraitHard, Text: "1 Curse trait card in play"},
-	{ID: 307, Difficulty: Easy, Category: TraitEasy, Text: "1 Dragon trait card in play"},
-	{ID: 308, Difficulty: Easy, Category: TraitEasy, Text: "1 Leviathan trait card in play"},
-	{ID: 309, Difficulty: Easy, Category: TraitEasy, Text: "1 Pilot trait card in play"},
-	{ID: 310, Difficulty: Easy, Category: TraitEasy, Text: "2 Ship trait cards in play"},
-	{ID: 311, Difficulty: Easy, Category: TraitEasy, Text: "4 Beast trait cards in play"},
-	{ID: 312, Difficulty: Easy, Category: TraitEasy, Text: "4 Human trait cards in play"},
-	{ID: 313, Difficulty: Easy, Category: TraitEasy, Text: "4 Mutant trait cards in play"},
-	{ID: 314, Difficulty: Medium, Category: TraitMedium, Text: "1 Leader trait card in play"},
+	{
+		ID:         305,
+		Difficulty: Medium,
+		Category:   TraitMedium,
+		Text:       "2 Location trait cards in play",
+		Retired:    true,
+	},
+	{
+		ID:         306,
+		Difficulty: Hard,
+		Category:   TraitHard,
+		Text:       "1 Curse trait card in play",
+		Retired:    true,
+	},
+	{
+		ID:         308,
+		Difficulty: Easy,
+		Category:   TraitEasy,
+		Text:       "1 Leviathan trait card in play",
+		Retired:    true,
+	},
+	{
+		ID:         309,
+		Difficulty: Easy,
+		Category:   TraitEasy,
+		Text:       "1 Pilot trait card in play",
+		Retired:    true,
+	},
+	{
+		ID:         310,
+		Difficulty: Easy,
+		Category:   TraitEasy,
+		Text:       "2 Ship trait cards in play",
+		Retired:    true,
+	},
+	{
+		ID:         313,
+		Difficulty: Easy,
+		Category:   TraitEasy,
+		Text:       "4 Mutant trait cards in play",
+		Retired:    true,
+	},
+	{
+		ID:         314,
+		Difficulty: Medium,
+		Category:   TraitMedium,
+		Text:       "1 Leader trait card in play",
+		Retired:    true,
+	},
 	{ID: 315, Difficulty: Hard, Category: TraitMedium, Text: "6+ cards with 2 traits in play"},
 	{
 		ID:         316,
@@ -1217,6 +1254,7 @@ var handWritten = []Spot{
 		Category:   TraitImpossible,
 		Background: "cool-moor",
 		Text:       "1 Wolf trait card in play",
+		Retired:    true,
 	},
 	{ID: 318, Difficulty: Hard, Category: TraitHard, Text: "6+ creatures with same trait in play"},
 }

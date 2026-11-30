@@ -82,15 +82,25 @@ Notes:
   - Reference cards (archon powers, prophecies, the tide) and token creatures
     have no named-card spot. Other families cover them.
   - Each difficulty has its own category (`named-card-easy` and so on).
-- **Trait frequency.** Count the printings of each trait. Give each printing a
-  weight from its rarity, because a deck has more commons than rares. Put each
-  trait in a band by its weighted count:
-  - The top band: "3 X trait cards in play", Easy.
-  - The middle band: "2 X trait cards in play", Medium.
-  - The low band: "X trait card in play", Hard.
-  - Traits on 1 or 2 cards: Impossible.
-  - A trait can have a spot in more than one band. For example: Easy
-    "1 Giant", Medium "3 Giant", Hard "5 Giant".
+- **Trait count.** The text is "N {trait} trait cards in play".
+  - The weight of a trait is the sum over its printings of the rarity weight:
+    common 1, uncommon 0.5, rare 0.2, special 0.1, anomaly 0.05. Token
+    creatures and reference cards do not count.
+  - The score of "N cards in play" is weight / N². The bands are: Easy 10
+    and up, Medium 3 to 10, Hard 0.75 to 3, Impossible 0.1 to 0.75. Under
+    0.1 there is no spot.
+  - Each trait gets at most one spot in each band: the N from 1 to 6 with
+    the score nearest the band center (20, 5.5, 1.5, 0.3). N is at most the
+    number of cards with the trait.
+  - Example: Giant (weight 121) gets Easy "3 Giant" and Medium "5 Giant".
+    Dragon (weight 15) gets Easy 1, Medium 2, Hard 3 and Impossible 6.
+  - The background is the image of the house with the most weight of the
+    trait.
+  - The spots use the trait categories (`trait-easy` and so on).
+  - The family adopted 9 hand-written trait spots with the same text. The
+    other 41 hand-written spots for one trait are retired. The 3 general
+    trait spots stay (cards with 2 traits, a card with 3 traits, 6+
+    creatures with one trait).
 - **Categories.** Each family has one category for each difficulty, as the
   trait spots do today (`trait-easy`, `trait-medium`). A board can then have
   one named card of each difficulty, but not two of the same difficulty.
@@ -138,6 +148,8 @@ Boards store spot IDs. A generated spot must keep its ID for all time.
 - `internal/spots/generated.go` is the record of the keys and their IDs.
   The generator reads it through `spots.All` before it writes it again.
 - A key that is in `generated.go` keeps its ID.
+- A spot keeps its old background when the family gives none. So an adopted
+  hand-written spot keeps its image.
 - A new key takes the ID of a hand-written spot with the same text and
   category. The generator moves that spot from `data.go` to `generated.go`.
   If the family gives the spot another difficulty or background, the run
@@ -210,8 +222,8 @@ Open items for the job:
    `internal/spots/ids.go`. The first run (dataset c8981f9fb91a) added 2596
    spots: 293 easy, 1082 medium, 950 hard, 271 impossible. A board has about
    1.1 named cards.
-5. Add the trait family with the rarity weights. Give the band thresholds to
-   the user for review.
+5. Done: the trait family. The first run added 215 spots and adopted 9: 42
+   easy, 62 medium, 69 hard, 51 impossible.
 6. Add the other phase 1 families, one family per commit.
 7. Prototype the card art crop. Then add the cropped WebP upload.
 8. Add the weekly job and the Discord post.
