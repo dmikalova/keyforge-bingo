@@ -8,6 +8,7 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -249,4 +250,29 @@ func spotFollows(rest []string) bool {
 	}
 
 	return false
+}
+
+// ErrNoHighestID means ids.go has no highestID constant.
+var ErrNoHighestID = errors.New("ids.go has no highestID constant")
+
+var highestIDLine = regexp.MustCompile(`(?m)^const highestID = (\d+)$`)
+
+// RaiseHighestID sets highestID in the source of ids.go to n, if n is
+// higher. It never lowers it.
+func RaiseHighestID(src []byte, n int) ([]byte, error) {
+	m := highestIDLine.FindSubmatchIndex(src)
+	if m == nil {
+		return nil, ErrNoHighestID
+	}
+
+	old, err := strconv.Atoi(string(src[m[2]:m[3]]))
+	if err != nil {
+		return nil, err
+	}
+
+	if n <= old {
+		return src, nil
+	}
+
+	return slices.Concat(src[:m[2]], []byte(strconv.Itoa(n)), src[m[3]:]), nil
 }

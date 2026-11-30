@@ -35,6 +35,10 @@ const (
 	KeyCount            Category = "key-count"
 	Keywords            Category = "keywords"
 	MultiHouse          Category = "multi-house"
+	NamedCardEasy       Category = "named-card-easy"
+	NamedCardMedium     Category = "named-card-medium"
+	NamedCardHard       Category = "named-card-hard"
+	NamedCardImpossible Category = "named-card-impossible"
 	OutOfManipulation   Category = "out-of-manipulation"
 	OutOfPlayZonesCount Category = "out-of-play-zones-count"
 	Perspective         Category = "perspective"
@@ -89,6 +93,10 @@ var Categories = []Category{
 	KeyCount,
 	Keywords,
 	MultiHouse,
+	NamedCardEasy,
+	NamedCardMedium,
+	NamedCardHard,
+	NamedCardImpossible,
 	OutOfManipulation,
 	OutOfPlayZonesCount,
 	Perspective,

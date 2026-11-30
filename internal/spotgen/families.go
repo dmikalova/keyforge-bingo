@@ -17,6 +17,7 @@ func Candidates(ds card.Dataset, hasBackground Backgrounds) []Candidate {
 	var out []Candidate
 
 	out = append(out, houseMatchups(ds, hasBackground)...)
+	out = append(out, namedCards(ds)...)
 
 	return applyOverrides(out)
 }

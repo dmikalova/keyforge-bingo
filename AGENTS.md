@@ -28,7 +28,7 @@ Run `mage ci:fix && mage ci:check` before calling work done. It must print
 
 - **Spot IDs are permanent.** Stored boards refer to spots by ID. Never
   delete a spot or reuse an ID: set `Retired: true`. Raise `highestID` in
-  `internal/spots/spots_test.go` when you add a spot.
+  `internal/spots/ids.go` when you add a spot.
 - **Do not edit `internal/spots/generated.go`.** Run `mage spots:generate`.
   To change a generated spot, edit `internal/spotgen/overrides.go` and run
   it again. Plan: `docs/generated-spots.md`.

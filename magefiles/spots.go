@@ -69,6 +69,10 @@ func (Spots) Generate(ctx context.Context) error {
 		return err
 	}
 
+	if err := raiseHighestID(res.Spots); err != nil {
+		return err
+	}
+
 	if len(res.Adopted) > 0 {
 		if err := adopt(res.Adopted); err != nil {
 			return err
@@ -93,6 +97,28 @@ func loadDataset(ctx context.Context) (card.Dataset, error) {
 	defer cancel()
 
 	return spotgen.Load(ctx, http.DefaultClient, spotgen.PublicBase)
+}
+
+// raiseHighestID sets highestID in ids.go to the highest generated ID.
+func raiseHighestID(generated []spots.Spot) error {
+	highest := 0
+	for _, s := range generated {
+		highest = max(highest, s.ID)
+	}
+
+	path := filepath.Join(spotsDir, "ids.go")
+
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+
+	out, err := spotgen.RaiseHighestID(src, highest)
+	if err != nil {
+		return err
+	}
+
+	return os.WriteFile(path, out, 0o644)
 }
 
 // adopt removes the adopted spots from data.go.

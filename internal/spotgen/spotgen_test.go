@@ -257,3 +257,21 @@ func TestCategoryNames(t *testing.T) {
 		t.Errorf("names = %v", names)
 	}
 }
+
+func TestRaiseHighestID(t *testing.T) {
+	src := []byte("package spots\n\n// x\nconst highestID = 574\n")
+
+	out, err := RaiseHighestID(src, 600)
+	if err != nil || !bytes.Contains(out, []byte("const highestID = 600\n")) {
+		t.Errorf("raise: %q, %v", out, err)
+	}
+
+	out, err = RaiseHighestID(src, 10)
+	if err != nil || !bytes.Equal(out, src) {
+		t.Errorf("lower: %q, %v", out, err)
+	}
+
+	if _, err := RaiseHighestID([]byte("package spots\n"), 1); err == nil {
+		t.Error("no error without the constant")
+	}
+}

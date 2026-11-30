@@ -5,11 +5,6 @@ import (
 	"testing"
 )
 
-// highestID is the largest ID ever given out. Raise it when you add spots.
-// The test fails if a spot below it is missing, so an ID cannot be deleted
-// or reused by accident.
-const highestID = 574
-
 func TestIDsArePermanent(t *testing.T) {
 	seen := map[int]bool{}
 

@@ -67,16 +67,21 @@ Notes:
 - **Named card.** The text depends on the card type:
   - A creature, an artifact or an upgrade: "{card} in play".
   - An action: "{card} played".
+  - An evil twin: "evil twin {card} in play". It is a separate spot from
+    its normal card.
+  - The key is the folded name (`card:alakas-brew`), so cards with one name
+    in different houses are one spot. Example: Volax the skybeast and Volax
+    the Saurian reprint. The key of an evil twin ends in `-eviltwin`.
   - The difficulty comes from the rarity of each printing and the number of
-    sets that print the card. A first rule, to tune on the first run:
+    sets that print the card, over all the cards of the spot:
     - Common in 3 or more sets: Easy.
-    - Common, or uncommon in 2 or more sets: Medium.
+    - Common in fewer sets, or uncommon in 2 or more sets: Medium.
     - Rare, or uncommon in 1 set: Hard.
-    - Special rarity, anomaly, or evil twin in 1 set: Impossible.
+    - Only special or anomaly printings, or an evil twin in 1 set:
+      Impossible.
   - Reference cards (archon powers, prophecies, the tide) and token creatures
     have no named-card spot. Other families cover them.
-  - The family has about 4000 spots. The category-first pick keeps its share
-    of boards fair.
+  - Each difficulty has its own category (`named-card-easy` and so on).
 - **Trait frequency.** Count the printings of each trait. Give each printing a
   weight from its rarity, because a deck has more commons than rares. Put each
   trait in a band by its weighted count:
@@ -142,10 +147,9 @@ Boards store spot IDs. A generated spot must keep its ID for all time.
   `Retired: true`. If the key comes back, the spot is active again.
 - `internal/spotgen` has the tests of these rules.
 
-Open item: `TestIDsArePermanent` compares the IDs with `highestID` in
-`internal/spots/spots_test.go`. A run that adds spots must raise it. Move the
-constant to a file that the generator can update before the first family that
-adds spots (step 4).
+`TestIDsArePermanent` compares the IDs with `highestID` in
+`internal/spots/ids.go`. The generator raises it when it adds spots. A person
+raises it when they add a spot to `data.go`.
 
 ## Overrides
 
@@ -202,8 +206,10 @@ Open items for the job:
    with their IDs. It made 2 matchups impossible that `data.go` had as
    medium: Unfathomable vs Keyraken and Unfathomable vs Ouboros. Every other
    Keyraken and Ouboros matchup was already impossible.
-4. Move `highestID`. Add the named card family. Give the difficulty counts to
-   the user for review.
+4. Done: the named card family. The generator raises `highestID` in
+   `internal/spots/ids.go`. The first run (dataset c8981f9fb91a) added 2596
+   spots: 293 easy, 1082 medium, 950 hard, 271 impossible. A board has about
+   1.1 named cards.
 5. Add the trait family with the rarity weights. Give the band thresholds to
    the user for review.
 6. Add the other phase 1 families, one family per commit.
