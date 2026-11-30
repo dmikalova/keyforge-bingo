@@ -122,6 +122,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /print", s.printBoards)
 	mux.HandleFunc("GET /calendar", s.calendar)
 	mux.HandleFunc("GET /favicon.svg", favicon)
+	mux.HandleFunc("GET /robots.txt", handleRobots)
 	mux.HandleFunc("POST /suggest", s.suggestion)
 	mux.Handle("GET /static/", web.StaticHandler())
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
