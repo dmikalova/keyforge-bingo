@@ -130,7 +130,7 @@ func (s *Server) Handler() http.Handler {
 		_, _ = io.WriteString(w, "ok")
 	})
 
-	return securityHeaders(mux)
+	return limit(securityHeaders(mux))
 }
 
 func securityHeaders(next http.Handler) http.Handler {
