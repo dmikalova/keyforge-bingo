@@ -43,6 +43,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "brobnar",
 		Text:       "Brobnar vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         324,
@@ -63,7 +64,7 @@ var generated = []Spot{
 	{
 		ID:         326,
 		Key:        "house-matchup:brobnar:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "brobnar",
 		Text:       "Brobnar vs Ouboros matchup",
@@ -171,6 +172,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "dis",
 		Text:       "Dis vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         340,
@@ -191,7 +193,7 @@ var generated = []Spot{
 	{
 		ID:         342,
 		Key:        "house-matchup:dis:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "dis",
 		Text:       "Dis vs Ouboros matchup",
@@ -299,6 +301,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "ekwidon",
 		Text:       "Ekwidon vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         356,
@@ -319,7 +322,7 @@ var generated = []Spot{
 	{
 		ID:         358,
 		Key:        "house-matchup:ekwidon:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "ekwidon",
 		Text:       "Ekwidon vs Ouboros matchup",
@@ -427,6 +430,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "geistoid",
 		Text:       "Geistoid vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         372,
@@ -447,7 +451,7 @@ var generated = []Spot{
 	{
 		ID:         374,
 		Key:        "house-matchup:geistoid:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "geistoid",
 		Text:       "Geistoid vs Ouboros matchup",
@@ -523,6 +527,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Brobnar matchup",
+		Retired:    true,
 	},
 	{
 		ID:         384,
@@ -531,6 +536,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Dis matchup",
+		Retired:    true,
 	},
 	{
 		ID:         385,
@@ -539,6 +545,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Ekwidon matchup",
+		Retired:    true,
 	},
 	{
 		ID:         386,
@@ -547,6 +554,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Geistoid matchup",
+		Retired:    true,
 	},
 	{
 		ID:         387,
@@ -555,6 +563,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         388,
@@ -563,6 +572,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Logos matchup",
+		Retired:    true,
 	},
 	{
 		ID:         389,
@@ -571,6 +581,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Mars matchup",
+		Retired:    true,
 	},
 	{
 		ID:         390,
@@ -579,6 +590,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Ouboros matchup",
+		Retired:    true,
 	},
 	{
 		ID:         391,
@@ -587,6 +599,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Redemption matchup",
+		Retired:    true,
 	},
 	{
 		ID:         392,
@@ -595,6 +608,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Sanctum matchup",
+		Retired:    true,
 	},
 	{
 		ID:         393,
@@ -603,6 +617,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Saurian matchup",
+		Retired:    true,
 	},
 	{
 		ID:         394,
@@ -611,6 +626,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Shadows matchup",
+		Retired:    true,
 	},
 	{
 		ID:         395,
@@ -619,6 +635,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Skyborn matchup",
+		Retired:    true,
 	},
 	{
 		ID:         396,
@@ -627,6 +644,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Star Alliance matchup",
+		Retired:    true,
 	},
 	{
 		ID:         397,
@@ -635,6 +653,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Unfathomable matchup",
+		Retired:    true,
 	},
 	{
 		ID:         398,
@@ -643,6 +662,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "keyraken",
 		Text:       "Keyraken vs Untamed matchup",
+		Retired:    true,
 	},
 	{
 		ID:         399,
@@ -683,6 +703,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "logos",
 		Text:       "Logos vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         404,
@@ -703,7 +724,7 @@ var generated = []Spot{
 	{
 		ID:         406,
 		Key:        "house-matchup:logos:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "logos",
 		Text:       "Logos vs Ouboros matchup",
@@ -811,6 +832,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "mars",
 		Text:       "Mars vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         420,
@@ -831,7 +853,7 @@ var generated = []Spot{
 	{
 		ID:         422,
 		Key:        "house-matchup:mars:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "mars",
 		Text:       "Mars vs Ouboros matchup",
@@ -903,28 +925,28 @@ var generated = []Spot{
 	{
 		ID:         431,
 		Key:        "house-matchup:ouboros:brobnar",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Brobnar matchup",
 	},
 	{
 		ID:         432,
 		Key:        "house-matchup:ouboros:dis",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Dis matchup",
 	},
 	{
 		ID:         433,
 		Key:        "house-matchup:ouboros:ekwidon",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Ekwidon matchup",
 	},
 	{
 		ID:         434,
 		Key:        "house-matchup:ouboros:geistoid",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Geistoid matchup",
 	},
@@ -934,81 +956,82 @@ var generated = []Spot{
 		Difficulty: Impossible,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         436,
 		Key:        "house-matchup:ouboros:logos",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Logos matchup",
 	},
 	{
 		ID:         437,
 		Key:        "house-matchup:ouboros:mars",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Mars matchup",
 	},
 	{
 		ID:         438,
 		Key:        "house-matchup:ouboros:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Ouboros matchup",
 	},
 	{
 		ID:         439,
 		Key:        "house-matchup:ouboros:redemption",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Redemption matchup",
 	},
 	{
 		ID:         440,
 		Key:        "house-matchup:ouboros:sanctum",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Sanctum matchup",
 	},
 	{
 		ID:         441,
 		Key:        "house-matchup:ouboros:saurian",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Saurian matchup",
 	},
 	{
 		ID:         442,
 		Key:        "house-matchup:ouboros:shadows",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Shadows matchup",
 	},
 	{
 		ID:         443,
 		Key:        "house-matchup:ouboros:skyborn",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Skyborn matchup",
 	},
 	{
 		ID:         444,
 		Key:        "house-matchup:ouboros:staralliance",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Star Alliance matchup",
 	},
 	{
 		ID:         445,
 		Key:        "house-matchup:ouboros:unfathomable",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Unfathomable matchup",
 	},
 	{
 		ID:         446,
 		Key:        "house-matchup:ouboros:untamed",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Text:       "Ouboros vs Untamed matchup",
 	},
@@ -1051,6 +1074,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "redemption",
 		Text:       "Redemption vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         452,
@@ -1071,7 +1095,7 @@ var generated = []Spot{
 	{
 		ID:         454,
 		Key:        "house-matchup:redemption:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "redemption",
 		Text:       "Redemption vs Ouboros matchup",
@@ -1179,6 +1203,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "sanctum",
 		Text:       "Sanctum vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         468,
@@ -1199,7 +1224,7 @@ var generated = []Spot{
 	{
 		ID:         470,
 		Key:        "house-matchup:sanctum:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "sanctum",
 		Text:       "Sanctum vs Ouboros matchup",
@@ -1307,6 +1332,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "saurian",
 		Text:       "Saurian vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         484,
@@ -1327,7 +1353,7 @@ var generated = []Spot{
 	{
 		ID:         486,
 		Key:        "house-matchup:saurian:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "saurian",
 		Text:       "Saurian vs Ouboros matchup",
@@ -1435,6 +1461,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "shadows",
 		Text:       "Shadows vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         500,
@@ -1455,7 +1482,7 @@ var generated = []Spot{
 	{
 		ID:         502,
 		Key:        "house-matchup:shadows:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "shadows",
 		Text:       "Shadows vs Ouboros matchup",
@@ -1563,6 +1590,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "skyborn",
 		Text:       "Skyborn vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         516,
@@ -1583,7 +1611,7 @@ var generated = []Spot{
 	{
 		ID:         518,
 		Key:        "house-matchup:skyborn:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "skyborn",
 		Text:       "Skyborn vs Ouboros matchup",
@@ -1691,6 +1719,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "star-alliance",
 		Text:       "Star Alliance vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         532,
@@ -1711,7 +1740,7 @@ var generated = []Spot{
 	{
 		ID:         534,
 		Key:        "house-matchup:staralliance:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "star-alliance",
 		Text:       "Star Alliance vs Ouboros matchup",
@@ -1819,6 +1848,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "unfathomable",
 		Text:       "Unfathomable vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         548,
@@ -1839,7 +1869,7 @@ var generated = []Spot{
 	{
 		ID:         550,
 		Key:        "house-matchup:unfathomable:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "unfathomable",
 		Text:       "Unfathomable vs Ouboros matchup",
@@ -1947,6 +1977,7 @@ var generated = []Spot{
 		Category:   HouseCombo,
 		Background: "untamed",
 		Text:       "Untamed vs Keyraken matchup",
+		Retired:    true,
 	},
 	{
 		ID:         564,
@@ -1967,7 +1998,7 @@ var generated = []Spot{
 	{
 		ID:         566,
 		Key:        "house-matchup:untamed:ouboros",
-		Difficulty: Impossible,
+		Difficulty: Medium,
 		Category:   HouseCombo,
 		Background: "untamed",
 		Text:       "Untamed vs Ouboros matchup",

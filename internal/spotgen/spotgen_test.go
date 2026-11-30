@@ -118,7 +118,20 @@ func TestBuildIsStable(t *testing.T) {
 	}
 }
 
+// setOverrides sets the house overrides for one test.
+func setOverrides(t *testing.T, excluded, rare []string) {
+	t.Helper()
+
+	savedExcluded, savedRare := ExcludedHouses, RareHouses
+
+	t.Cleanup(func() { ExcludedHouses, RareHouses = savedExcluded, savedRare })
+
+	ExcludedHouses, RareHouses = excluded, rare
+}
+
 func TestHouseMatchups(t *testing.T) {
+	setOverrides(t, []string{"elders"}, []string{"ouboros"})
+
 	ds := card.Dataset{
 		Labels: map[string]map[string]string{"houses": {
 			"staralliance": "Star Alliance", "ouboros": "Ouboros", "dis": "Dis", "elders": "Elders",

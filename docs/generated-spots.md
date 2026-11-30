@@ -153,9 +153,10 @@ The file `internal/spotgen/overrides.go` holds the choices that the data
 cannot make:
 
 - `ExcludedHouses`: the houses that have no spots. Now Elders and Ironyx
-  Rebels, with 8 cards each.
-- `RareHouses`: a matchup with one of these houses is impossible. Now
-  Keyraken and Ouboros.
+  Rebels (8 cards each), and Keyraken (not the house of a player deck). The
+  31 Keyraken matchups are retired.
+- `RareHouses`: a matchup with one of these houses is impossible. Now none.
+  Ouboros matchups are medium.
 - `Dropped`: the keys that have no spot.
 - `Texts`: a new text for a key.
 - `Difficulties`: a new difficulty for a key.

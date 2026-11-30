@@ -5,11 +5,11 @@ import "github.com/dmikalova/keyforge-bingo/internal/spots"
 // The overrides are the choices of a person that the data cannot make.
 
 // ExcludedHouses have no spots. Elders and Ironyx Rebels have 8 cards each in
-// the dataset.
-var ExcludedHouses = []string{"elders", "ironyxrebels"}
+// the dataset. Keyraken is not a house of a player's deck.
+var ExcludedHouses = []string{"elders", "ironyxrebels", "keyraken"}
 
-// RareHouses make a matchup impossible: few decks have them.
-var RareHouses = []string{"keyraken", "ouboros"}
+// RareHouses make a matchup impossible: few decks have them. None now.
+var RareHouses = []string{}
 
 // Dropped keys have no spot. A dropped key that had a spot becomes retired.
 var Dropped = map[string]bool{}
