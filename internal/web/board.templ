@@ -164,9 +164,9 @@ templ grid(v BoardView, interactive bool) {
 				<div
 					id={ "c" + strconv.Itoa(c.Index) }
 					class={ "cell", "free", "marked", "size-" + c.Size }
-					data-text={ c.Text }
-					data-difficulty={ string(c.Difficulty) }
-					data-bg={ c.Background }
+					data-spot-text={ c.Text }
+					data-spot-difficulty={ string(c.Difficulty) }
+					data-spot-bg={ c.Background }
 				>
 					@cellBody(c, true)
 				</div>
@@ -175,9 +175,9 @@ templ grid(v BoardView, interactive bool) {
 					type="button"
 					id={ "c" + strconv.Itoa(c.Index) }
 					class={ "cell", "size-" + c.Size }
-					data-text={ c.Text }
-					data-difficulty={ string(c.Difficulty) }
-					data-bg={ c.Background }
+					data-spot-text={ c.Text }
+					data-spot-difficulty={ string(c.Difficulty) }
+					data-spot-bg={ c.Background }
 					data-class:marked={ markedExpr(c.Index) }
 					data-on:click={ cellClickExpr(c.Index) }
 					data-on:contextmenu__prevent={ openSheetExpr(c.Index) }
@@ -232,7 +232,7 @@ templ keys(v BoardView) {
 templ sheet() {
 	<div class="backdrop" style="display: none" data-show={ sheetShowExpr } data-on:click={ sheetClose }>
 		<div class="sheet" role="dialog" aria-modal="true" data-on:click="evt.stopPropagation()">
-			<img class="sheet-bg" alt="" data-attr:src={ sheetBgExpr } data-show={ sheetHasBg }/>
+			<img class="sheet-bg" alt="" data-attr:src={ templ.SafeURL(sheetBgExpr) } data-show={ sheetHasBg }/>
 			<p class="sheet-difficulty" data-text={ sheetDiffExpr }></p>
 			<p class="sheet-text" data-text={ sheetTextExpr }></p>
 			<div class="sheet-actions">

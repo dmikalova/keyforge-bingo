@@ -190,6 +190,9 @@ const (
 	sheetShowExpr = "$_sheet >= 0"
 	sheetTextExpr = "$_sheet >= 0 ? bingo.cell($_sheet).text : ''"
 	sheetDiffExpr = "$_sheet >= 0 ? bingo.cell($_sheet).difficulty : ''"
+	// sheetBgExpr goes in data-attr:src. templ treats an attribute that ends in
+	// src as a URL and replaces a value it does not trust, so the template marks
+	// it with templ.SafeURL. The value is a Datastar expression, not a URL.
 	sheetBgExpr   = "$_sheet >= 0 ? (bingo.cell($_sheet).bg || '') : ''"
 	sheetHasBg    = "$_sheet >= 0 && !!bingo.cell($_sheet).bg"
 	sheetFreeExpr = "$_sheet >= 0 && $_initial[$_sheet] === '1'"

@@ -164,8 +164,11 @@
       return window.matchMedia("(max-width: 640px)").matches;
     },
 
+    // cell returns the spot of cell i. The spot is in data-spot-* attributes:
+    // Datastar runs some data-* attributes, such as data-text, as code.
     cell(i) {
-      return document.getElementById("c" + i)?.dataset ?? {};
+      const d = document.getElementById("c" + i)?.dataset ?? {};
+      return { text: d.spotText, difficulty: d.spotDifficulty, bg: d.spotBg };
     },
   };
 })();

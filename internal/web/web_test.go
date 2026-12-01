@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"context"
+	"html/template"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -294,6 +295,44 @@ func TestStaticHandler(t *testing.T) {
 
 		if got := rec.Header().Get("Cache-Control"); c.cache != "" && got != c.cache {
 			t.Errorf("%s: Cache-Control %q, want %q", c.url, got, c.cache)
+		}
+	}
+}
+
+// TestSpotTextIsNotDatastarCode pins the fixes for the console errors on every
+// board. data-text is a Datastar attribute that runs its value as code, so a
+// cell keeps its spot in data-spot-* attributes, which Datastar ignores. And
+// templ must not replace the sheet image expression as an unsafe URL.
+func TestSpotTextIsNotDatastarCode(t *testing.T) {
+	v := NewBoardView(testBoard(), "https://bingo.keyforge.cards")
+
+	var buf bytes.Buffer
+
+	nav := WeekNav{Week: 420, Current: 421, Start: board.WeekStart(420)}
+	if err := BoardPage(v, nav, CalendarFor(420, 421), "https://bingo.keyforge.cards").
+		Render(context.Background(), &buf); err != nil {
+		t.Fatal(err)
+	}
+
+	page := buf.String()
+
+	if strings.Contains(page, "TemplFailedSanitizationURL") {
+		t.Error("templ replaced a Datastar expression as an unsafe URL")
+	}
+
+	for _, c := range v.Cells {
+		if c.Text == "" {
+			continue
+		}
+
+		attr := `="` + template.HTMLEscapeString(c.Text) + `"`
+		if strings.Contains(page, "data-text"+attr) ||
+			strings.Contains(page, "data-bg"+attr) {
+			t.Errorf("cell %d puts its text in a Datastar attribute", c.Index)
+		}
+
+		if !strings.Contains(page, "data-spot-text"+attr) {
+			t.Errorf("cell %d has no data-spot-text", c.Index)
 		}
 	}
 }
