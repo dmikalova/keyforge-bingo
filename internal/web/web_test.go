@@ -15,21 +15,26 @@ import (
 
 func TestEveryBackgroundExists(t *testing.T) {
 	for _, s := range spots.All() {
-		if s.Background != "" && !HasAsset("img/bg/"+s.Background+".webp") {
+		if _, ok := BackgroundURL(s.Background); s.Background != "" && !ok {
 			t.Errorf("spot %d names background %q, which has no file", s.ID, s.Background)
 		}
 	}
 
 	for _, l := range board.Logos {
-		if !HasAsset("img/logo/" + l + ".webp") {
+		if _, ok := LogoURL(l); !ok {
 			t.Errorf("logo %q has no file", l)
 		}
 	}
 
 	for _, c := range []board.KeyColor{board.Yellow, board.Red, board.Blue} {
-		for _, state := range []string{"forged", "unforged"} {
-			if !HasAsset("img/key/" + string(c) + "-" + state + ".webp") {
-				t.Errorf("key %s %s has no file", c, state)
+		for _, forged := range []bool{true, false} {
+			want := "-unforged.webp"
+			if forged {
+				want = "-forged.webp"
+			}
+
+			if u := KeyURL(c, forged); u != assetBase+"icons/token/key-"+string(c)+want {
+				t.Errorf("key %s forged=%v is %s", c, forged, u)
 			}
 		}
 	}

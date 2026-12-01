@@ -41,6 +41,10 @@ Run `mage ci:fix && mage ci:check` before calling work done. It must print
   `localStorage` through `internal/web/static/js/bingo.js`. The server never
   receives them. Signals that must stay local start with `_`, so Datastar
   does not send them with `@post`.
+- **Shared images come from keyforge-data.** A spot background, a key or a
+  logo maps to a bucket image in `internal/web/images.go`. Add a new shared
+  image to keyforge-data `assets/` (its ADR 0010). Only an image that is
+  bingo's own, such as `cool-moor`, goes in `static/img/bg`.
 - **Commit the generated templ code.** Run `mage templ` after editing a
   `.templ` file.
 - **`/health` never touches the database.**

@@ -30,8 +30,9 @@ type Spot struct {
 	Difficulty Difficulty
 	// Category is empty only for free spots.
 	Category Category
-	// Background names a faded image under internal/web/static/img/bg,
-	// without the extension. Empty means no image.
+	// Background names a faded image (web.BackgroundURL): a shared
+	// keyforge-data image, or an image only bingo has under
+	// internal/web/static/img/bg. Empty means no image.
 	Background string
 	Text       string
 	// Retired spots stay so old boards still render, but new boards never

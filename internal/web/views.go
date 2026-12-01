@@ -105,11 +105,12 @@ func NewBoardView(b board.Board, base string) BoardView {
 		Title:  b.Layout.Title(),
 		Prefix: b.Layout.Prefix,
 		Suffix: b.Layout.Suffix,
-		Logo:   Asset("img/logo/" + b.Layout.Logo + ".webp"),
 		Cells:  make([]Cell, board.Cells),
 		Keys:   make([]Key, maxKeys),
 		URL:    strings.TrimSuffix(base, "/") + BoardURL(b),
 	}
+
+	v.Logo, _ = LogoURL(b.Layout.Logo)
 
 	initial := make([]byte, board.Cells)
 
@@ -121,7 +122,7 @@ func NewBoardView(b board.Board, base string) BoardView {
 
 		c := Cell{Index: i, Text: s.Text, Difficulty: s.Difficulty, Size: textSize(s.Text)}
 		if s.Background != "" {
-			c.Background = Asset("img/bg/" + s.Background + ".webp")
+			c.Background, _ = BackgroundURL(s.Background)
 		}
 
 		v.Cells[i] = c
@@ -135,11 +136,11 @@ func NewBoardView(b board.Board, base string) BoardView {
 	v.Initial = string(initial)
 
 	for i := range v.Keys {
-		color := string(b.Layout.Keys[i%len(b.Layout.Keys)])
+		color := b.Layout.Keys[i%len(b.Layout.Keys)]
 		v.Keys[i] = Key{
 			Index:    i,
-			Forged:   Asset("img/key/" + color + "-forged.webp"),
-			Unforged: Asset("img/key/" + color + "-unforged.webp"),
+			Forged:   KeyURL(color, true),
+			Unforged: KeyURL(color, false),
 		}
 	}
 
