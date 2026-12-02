@@ -34,8 +34,16 @@ key color order.
 
 ## Week
 
-Seven days from Monday 00:00 UTC. Week 1 starts on 2018-11-12, the week that
-KeyForge released. Each week has one board, which every player shares.
+Seven days by date, Monday to Sunday. Week 1 starts on 2018-11-12, the week
+that KeyForge released. Each week has one board, which every player shares.
+
+## Current week
+
+The week that holds the player's local date. The page writes the browser's
+IANA time zone name to the `tz` cookie, and the server takes the date from it.
+Without a valid cookie, the date is the UTC date. So a new week starts at
+Monday midnight in the player's zone. A week opens once its Monday has started
+somewhere on Earth, at UTC+14. The server refuses a later week.
 
 ## Random board
 

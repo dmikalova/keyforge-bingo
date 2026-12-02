@@ -89,6 +89,69 @@
 
   document.addEventListener("DOMContentLoaded", fit);
 
+  // The tz cookie tells the server the player's IANA time zone, so the week
+  // changes at the player's Monday midnight. Every keyforge.cards site shares
+  // the one cookie:
+  //
+  //   tz=<IANA zone name>; Domain=keyforge.cards; Path=/; Max-Age=31536000;
+  //   SameSite=Lax; Secure
+  //
+  // The Domain attribute applies only on keyforge.cards and its subdomains: a
+  // browser drops a cookie for another domain, as on localhost.
+  const syncTimeZone = () => {
+    let zone = "";
+    try {
+      zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch {
+      return false;
+    }
+    if (!zone || zone.length > 64) {
+      return false;
+    }
+    const readZone = () => {
+      const c = document.cookie.split("; ").find((p) => p.startsWith("tz="));
+      if (c === undefined) {
+        return undefined;
+      }
+      try {
+        return decodeURIComponent(c.slice(3));
+      } catch {
+        return c.slice(3);
+      }
+    };
+    const before = readZone();
+    if (before === zone) {
+      return false;
+    }
+    const host = location.hostname;
+    const domain = host === "keyforge.cards" || host.endsWith(".keyforge.cards")
+      ? "; Domain=keyforge.cards"
+      : "";
+    document.cookie = "tz=" + zone + domain + "; Path=/; Max-Age=31536000; SameSite=Lax; Secure";
+    // True only on a first visit with cookies allowed.
+    return before === undefined && readZone() === zone;
+  };
+
+  // mondayOf returns the Monday on or before a date, as YYYY-MM-DD.
+  const mondayOf = (y, m, d) => {
+    const t = new Date(Date.UTC(y, m, d));
+    t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
+    return t.toISOString().slice(0, 10);
+  };
+
+  // A first visit has no cookie, so the server made the page for the UTC
+  // week. On the home page, when the local week is another week, load the
+  // page again one time with the new cookie. A page of a given week never
+  // reloads.
+  if (syncTimeZone() && location.pathname === "/" && !location.search) {
+    const now = new Date();
+    const local = mondayOf(now.getFullYear(), now.getMonth(), now.getDate());
+    const utc = mondayOf(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    if (local !== utc) {
+      location.reload();
+    }
+  }
+
   // merge keeps the free cells marked whatever was stored.
   const merge = (marks, initial) =>
     Array.from(marks, (m, i) => (initial[i] === "1" ? "1" : m)).join("");

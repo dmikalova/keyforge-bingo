@@ -7,7 +7,7 @@ their phone.
 
 ## Goals
 
-- Show one shared weekly board. A new week starts each Monday at 00:00 UTC.
+- Show one shared weekly board. A new week starts each Monday at midnight, local time.
 - Show every past week, back to the week of 2018-11-15 (the KeyForge release).
 - Let a player make a random board that has a shareable URL.
 - Track the marked spots and the forged keys on the device of the player.
@@ -71,7 +71,9 @@ a spot.
 
 ## Weeks and URLs
 
-- A week starts on Monday at 00:00 UTC.
+- A week starts on Monday at midnight in the time zone of the player. The page
+  writes the zone to the `tz` cookie. Without the cookie, the week starts on
+  Monday at 00:00 UTC.
 - Week 1 starts on Monday 2018-11-12. It contains 2018-11-15.
 
 | Route            | Purpose                                              |

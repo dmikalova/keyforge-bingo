@@ -9,7 +9,9 @@ in [docs/plan.md](docs/plan.md).
 
 ## How it works
 
-1. A new week starts each Monday at 00:00 UTC. The first request in a week
+1. A new week starts each Monday at midnight in the player's time zone. The
+   page writes the zone to the `tz` cookie, and the server reads it. Without
+   the cookie, the week starts at 00:00 UTC. The first request in a week
    lays out the week's board and stores it in Postgres.
 2. Every week back to the week of 2018-11-15 has a board. A past week gets its
    board the first time someone opens it.

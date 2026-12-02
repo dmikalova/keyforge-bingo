@@ -29,6 +29,7 @@ templ BoardPage(v BoardView, nav WeekNav, cal CalendarView, base string) {
 				<details class="howto">
 					<summary>How to play</summary>
 					@rules()
+					<p>A new board comes each Monday at midnight, your local time.</p>
 					<button type="button" class="link" data-on:click={ resetExpr }>Clear this board's marks</button>
 				</details>
 				@sheet()
