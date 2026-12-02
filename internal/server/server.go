@@ -22,6 +22,7 @@ import (
 
 	"github.com/dmikalova/keyforge-bingo/internal/board"
 	"github.com/dmikalova/keyforge-bingo/internal/discord"
+	"github.com/dmikalova/keyforge-bingo/internal/localday"
 	"github.com/dmikalova/keyforge-bingo/internal/spots"
 	"github.com/dmikalova/keyforge-bingo/internal/store"
 	"github.com/dmikalova/keyforge-bingo/internal/web"
@@ -114,7 +115,7 @@ func New(o Options) *Server {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /{$}", s.currentWeek)
+	mux.HandleFunc("GET /{$}", s.thisWeek)
 	mux.HandleFunc("GET /week", s.weekOfDate)
 	mux.HandleFunc("GET /week/{n}", s.week)
 	mux.HandleFunc("GET /b/{id}", s.randomBoard)
@@ -144,13 +145,31 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-func (s *Server) currentWeek(w http.ResponseWriter, r *http.Request) {
-	s.serveWeek(w, r, board.WeekOf(s.now()))
+// thisWeek serves the player's current week.
+func (s *Server) thisWeek(w http.ResponseWriter, r *http.Request) {
+	s.serveWeek(w, r, s.currentWeek(r))
 }
+
+// currentWeek is the player's week: the week that holds the date in the zone
+// that the tz cookie names, or the UTC date without the cookie. The week still
+// runs Monday to Sunday by date, so it changes at the player's Monday
+// midnight.
+func (s *Server) currentWeek(r *http.Request) int {
+	return board.WeekOf(localday.Today(s.now(), localday.Zone(r)))
+}
+
+// latestWeek is the last week that has started somewhere on Earth: the week
+// of the date at UTC+14. A later week is refused, so no one sees its board
+// early.
+func (s *Server) latestWeek() int { return board.WeekOf(localday.Latest(s.now())) }
+
+// varyByZone marks a response that depends on the tz cookie, so no cache
+// gives one player's week to another.
+func varyByZone(w http.ResponseWriter) { w.Header().Add("Vary", "Cookie") }
 
 func (s *Server) week(w http.ResponseWriter, r *http.Request) {
 	n, err := strconv.Atoi(r.PathValue("n"))
-	if err != nil || n < 1 || n > board.WeekOf(s.now()) {
+	if err != nil || n < 1 || n > s.latestWeek() {
 		http.NotFound(w, r)
 
 		return
@@ -170,7 +189,7 @@ func (s *Server) weekOfDate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	n = min(n, board.WeekOf(s.now()))
+	n = min(n, s.currentWeek(r))
 	http.Redirect(w, r, web.WeekURL(n), http.StatusSeeOther)
 }
 
@@ -182,10 +201,12 @@ func (s *Server) serveWeek(w http.ResponseWriter, r *http.Request, n int) {
 		return
 	}
 
-	nav := web.WeekNav{Week: n, Current: board.WeekOf(s.now()), Start: board.WeekStart(n)}
+	nav := web.WeekNav{Week: n, Current: s.currentWeek(r), Start: board.WeekStart(n)}
 
 	// The current week's page changes at the week's end, so it is not cached.
+	// Each page marks the player's week, so it varies with the tz cookie.
 	w.Header().Set("Cache-Control", "no-cache")
+	varyByZone(w)
 	s.render(
 		w,
 		r,
@@ -259,8 +280,10 @@ func (s *Server) randomBoard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	current := board.WeekOf(s.now())
+	current := s.currentWeek(r)
 	nav := web.WeekNav{Current: current}
+
+	varyByZone(w)
 	s.render(
 		w,
 		r,
@@ -275,7 +298,8 @@ func (s *Server) randomBoard(w http.ResponseWriter, r *http.Request) {
 
 // calendar answers the week picker's month buttons with that month.
 func (s *Server) calendar(w http.ResponseWriter, r *http.Request) {
-	current := board.WeekOf(s.now())
+	current := s.currentWeek(r)
+	varyByZone(w)
 
 	cal := web.CalendarFor(0, current)
 	if year, month, ok := web.ParseMonth(r.URL.Query().Get("month")); ok {

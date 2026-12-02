@@ -124,13 +124,20 @@ var now = time.Date(2026, 11, 25, 12, 0, 0, 0, time.UTC)
 func newTest(t *testing.T) (*fakeStore, *fakeSender, http.Handler) {
 	t.Helper()
 
+	return newTestAt(t, now)
+}
+
+// newTestAt is newTest with the clock stopped at at.
+func newTestAt(t *testing.T, at time.Time) (*fakeStore, *fakeSender, http.Handler) {
+	t.Helper()
+
 	fs := newFakeStore()
 	sender := &fakeSender{enabled: true}
 	s := New(Options{
 		Store:   fs,
 		Discord: sender,
 		Logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Now:     func() time.Time { return now },
+		Now:     func() time.Time { return at },
 	})
 
 	return fs, sender, s.Handler()

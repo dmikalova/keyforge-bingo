@@ -17,6 +17,7 @@ Run `mage ci:fix && mage ci:check` before calling work done. It must print
 | `internal/spots`     | Every spot and the title words, as a Go literal             |
 | `internal/spotgen`   | Makes spots from the card dataset for `mage spots:generate` |
 | `internal/board`     | Board layout rules, weeks and board IDs                     |
+| `internal/localday`  | The player's date from the `tz` time zone cookie            |
 | `internal/store`     | The Postgres queries                                        |
 | `internal/server`    | The routes, rate limits and the suggestion flow             |
 | `internal/web`       | templ pages, view models and the embedded static files      |

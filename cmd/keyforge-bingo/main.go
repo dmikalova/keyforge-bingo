@@ -13,6 +13,9 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	// The tz cookie names a player's zone. The zone database is built in, so
+	// the server does not depend on the image's zoneinfo files.
+	_ "time/tzdata"
 
 	"github.com/dmikalova/keyforge-bingo/internal/config"
 	"github.com/dmikalova/keyforge-bingo/internal/discord"
