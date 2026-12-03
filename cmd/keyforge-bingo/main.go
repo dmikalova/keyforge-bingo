@@ -17,8 +17,9 @@ import (
 	// the server does not depend on the image's zoneinfo files.
 	_ "time/tzdata"
 
+	"github.com/dmikalova/mklv-ui/feedback"
+
 	"github.com/dmikalova/keyforge-bingo/internal/config"
-	"github.com/dmikalova/keyforge-bingo/internal/discord"
 	"github.com/dmikalova/keyforge-bingo/internal/server"
 	"github.com/dmikalova/keyforge-bingo/internal/store"
 )
@@ -72,7 +73,7 @@ func run() error {
 		Addr: ":" + cfg.Port,
 		Handler: server.New(server.Options{
 			Store:   db,
-			Discord: &discord.Client{URL: cfg.SuggestionsWebhook},
+			Discord: feedback.NewDiscord(cfg.SuggestionsWebhook),
 			Logger:  log,
 		}).Handler(),
 		ReadHeaderTimeout: readHeaderTimeout,

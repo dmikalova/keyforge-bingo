@@ -4,378 +4,81 @@
   font-display: swap;
 }
 
-/* The theme (theme.css, from mklv-ui) sets the color roles, such as
-   --primary and --surface. This file maps them to the parts of the page.
-   The board cells and the spot sheet stay paper, ink and gold in every
-   theme, like the printed boards. */
+/* The page frame of mklv-ui (ui.css) and the theme set the color roles,
+   such as --primary and --surface. This file uses the roles only. The
+   paper, ink and gold of the old printed boards are for print only. */
 :root {
-  --primary-dark: color-mix(in srgb, var(--primary) 80%, black);
-  --card: var(--surface-container-high);
-  --hover: var(--surface-container-highest);
-  --muted: var(--on-surface-variant);
-  --line: var(--outline);
-  --gold: #e0b040;
+  --radius: 10px;
   --paper: #f7f1e3;
   --ink: #2b1d33;
-  --won: #2e6b3a;
-  --playing: #c99a1a;
-  --radius: 10px;
+  --gold: #e0b040;
 }
 
 * {
   box-sizing: border-box;
-  margin: 0;
-  padding: 0;
 }
 
 body {
+  margin: 0;
+  min-height: 100vh;
   background: var(--surface);
   color: var(--on-surface);
   font-family:
     "Noto Color Emoji First", -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, Oxygen, Ubuntu, "Noto Color Emoji", sans-serif;
   line-height: 1.4;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
 }
 
 a {
   color: var(--primary);
 }
 
-button {
+/* The buttons of the board, the sheet and the vault. The header and the
+   dialogs of the frame have their own. */
+:where(#board) button {
   font: inherit;
   cursor: pointer;
 }
 
-/* Header */
-
-.top {
-  width: 100%;
-  max-width: 760px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.75rem 16px;
-}
-
-.brand {
-  font-family: "TeutonFett", serif;
-  font-size: 1.5rem;
-  color: var(--primary);
-  text-decoration: none;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-@media (max-width: 640px) {
-  .top {
-    padding: 0.6rem 16px;
-  }
-
-  .brand {
-    font-size: 1.2rem;
-  }
-
-  .actions {
-    gap: 0.35rem;
-  }
-
-  .actions button {
-    font-size: 0.8rem;
-    padding: 0.35rem 0.55rem;
-  }
-
-  .title .logo {
-    height: 1.9em;
-  }
-
-  .grid {
-    gap: 2px;
-  }
-
-  .cell {
-    border-width: 1.5px;
-    padding: 3%;
-  }
-}
-
-.actions button,
-.dialog button,
 .sheet button,
-.vault button,
-.print-toolbar button {
-  background: var(--card);
-  color: var(--on-surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+.vault button {
   padding: 0.45rem 0.8rem;
+  border: 1px solid var(--outline);
+  border-radius: 8px;
+  background: var(--surface-container-high);
+  color: var(--on-surface);
 }
 
-button.primary {
-  background: var(--primary);
+.sheet button.primary,
+.vault button.primary {
   border-color: var(--primary);
+  background: var(--primary);
   color: var(--on-primary);
   font-weight: 600;
 }
 
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 button.link {
-  background: none;
+  padding: 0;
   border: none;
+  background: none;
   color: var(--primary);
   text-decoration: underline;
-  padding: 0;
-}
-
-/* The theme picker: a palette button over an invisible select. theme.js
-   fills the select. */
-.theme-picker {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 2.3rem;
-  background: var(--card);
-  color: var(--on-surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.theme-picker:has(select:empty) {
-  display: none;
-}
-
-.theme-picker select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.theme-picker:focus-within {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* Board */
 
-main {
+main#board {
   width: 100%;
   max-width: 760px;
-  padding: 0 16px 2rem;
+  margin: 0 auto;
+  padding: 0.75rem 16px 2rem;
 }
 
-.weeknav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin: 0.25rem 0 0.75rem;
-}
-
-.weeknav .arrow {
-  display: grid;
-  place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--on-surface);
-  font-size: 1.3rem;
-  line-height: 1;
-  text-decoration: none;
-}
-
-.weeknav .disabled {
-  opacity: 0.35;
-}
-
-a.button {
-  display: inline-block;
-  border-radius: 8px;
-  padding: 0.4rem 0.85rem;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-a.button.primary {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-a.button.primary:hover {
-  background: var(--primary-dark);
-}
-
-.weekpick {
-  position: relative;
-}
-
-.week-button {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 2.1rem;
-  padding: 0 0.85rem;
-  background: var(--card);
-  color: var(--on-surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-.icon {
-  width: 1rem;
-  height: 1rem;
-  color: var(--primary);
-}
-
-.calendar-pop {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 20;
-  width: min(20rem, calc(100vw - 32px));
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 0.75rem;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
-}
-
-.cal-head {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 0.5rem;
-}
-
-.cal-head select {
-  flex: 1;
-  background: var(--surface);
-  color: var(--on-surface);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 0.2rem;
-  font: inherit;
+.week-dates {
+  margin: 0 0 0.5rem;
+  color: var(--on-surface-variant);
   font-size: 0.875rem;
-}
-
-.cal-step {
-  background: none;
-  border: none;
-  color: var(--on-surface);
-  font-size: 1.3rem;
-  padding: 0 0.4rem;
-}
-
-.cal-step:disabled {
-  opacity: 0.3;
-}
-
-.cal-grid {
-  display: grid;
-  gap: 2px;
-}
-
-.cal-row {
-  display: grid;
-  grid-template-columns: 2.2rem repeat(7, 1fr);
-  align-items: center;
-  border-radius: 6px;
-  padding: 0.3rem 0;
-  color: var(--on-surface);
   text-align: center;
-  text-decoration: none;
-  font-size: 0.85rem;
-}
-
-a.cal-row:hover {
-  background: var(--hover);
-}
-
-.cal-row.cal-labels {
-  color: var(--muted);
-  font-size: 0.75rem;
-  padding: 0;
-}
-
-.cal-row .cal-week {
-  color: var(--primary);
-  font-size: 0.75rem;
-}
-
-.cal-row .out {
-  opacity: 0.4;
-}
-
-.cal-row.disabled {
-  opacity: 0.3;
-}
-
-.cal-row.current {
-  box-shadow: inset 0 0 0 1px var(--primary);
-}
-
-.cal-row.selected {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-.cal-row.selected .cal-week {
-  color: var(--on-primary);
-}
-
-.cal-row.won:not(.selected),
-.swatch.won {
-  background: var(--won);
-}
-
-.cal-row.playing:not(.selected),
-.swatch.playing {
-  box-shadow: inset 0 0 0 2px var(--playing);
-}
-
-.cal-legend {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.5rem;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.swatch {
-  display: inline-block;
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 3px;
-  margin-left: 0.4rem;
 }
 
 .title {
@@ -385,7 +88,7 @@ a.cal-row:hover {
   justify-content: center;
   column-gap: 0.6rem;
   row-gap: 0.1rem;
-  margin-bottom: 0.75rem;
+  margin: 0 0 0.75rem;
   font-family: "TeutonFett", serif;
   font-weight: normal;
   font-size: clamp(1.1rem, 4.5vw, 1.75rem);
@@ -423,9 +126,9 @@ a.cal-row:hover {
   justify-content: center;
   overflow: hidden;
   padding: 4%;
-  background: var(--paper);
-  color: var(--ink);
-  border: 2px solid var(--gold);
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  border: 2px solid var(--outline-variant);
   border-radius: 4px;
   font-family: "TeutonFett", serif;
   text-align: center;
@@ -557,7 +260,7 @@ a.cal-row:hover {
 }
 
 .key-count {
-  color: var(--muted);
+  color: var(--on-surface-variant);
   font-size: 0.875rem;
   margin-top: 0.25rem;
 }
@@ -567,22 +270,36 @@ a.cal-row:hover {
 }
 
 .howto {
-  margin-top: 1rem;
-  background: var(--card);
-  border-radius: var(--radius);
-  padding: 0.75rem 1rem;
-}
-
-.howto summary {
-  cursor: pointer;
-  font-weight: 600;
+  display: grid;
+  gap: 0.75rem;
 }
 
 .rules {
-  margin: 0.75rem 0 0.75rem 1.25rem;
   display: grid;
   gap: 0.4rem;
-  color: var(--muted);
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.board-tools {
+  margin-top: 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 640px) {
+  .title .logo {
+    height: 1.9em;
+  }
+
+  .grid {
+    gap: 2px;
+  }
+
+  .cell {
+    padding: 3%;
+    border-width: 1.5px;
+  }
 }
 
 /* Sheet and overlays */
@@ -590,23 +307,23 @@ a.cal-row:hover {
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10;
-  background: rgb(0 0 0 / 55%);
+  z-index: 30;
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  background: color-mix(in srgb, var(--scrim) 55%, transparent);
 }
 
 .sheet {
   position: relative;
   width: 100%;
   max-width: 480px;
-  background: var(--paper);
-  color: var(--ink);
-  border-top: 4px solid var(--gold);
-  border-radius: 16px 16px 0 0;
-  padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
   overflow: hidden;
+  padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  border-top: 4px solid var(--primary);
+  border-radius: 16px 16px 0 0;
+  background: var(--surface-container-high);
+  color: var(--on-surface);
   animation: rise 0.18s ease-out;
 }
 
@@ -616,8 +333,8 @@ a.cal-row:hover {
   }
 
   .sheet {
+    border: 4px solid var(--primary);
     border-radius: 16px;
-    border: 4px solid var(--gold);
   }
 }
 
@@ -629,26 +346,28 @@ a.cal-row:hover {
 
 .sheet-bg {
   position: absolute;
-  right: -10%;
   top: -10%;
+  right: -10%;
   width: 60%;
+  height: auto;
   opacity: 0.12;
   pointer-events: none;
 }
 
 .sheet-difficulty {
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  margin: 0;
+  color: var(--on-surface-variant);
   font-size: 0.75rem;
-  color: #7a5f86;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .sheet-text {
   position: relative;
+  margin: 0.5rem 0 1.25rem;
   font-family: "TeutonFett", serif;
   font-size: 1.6rem;
   line-height: 1.15;
-  margin: 0.5rem 0 1.25rem;
 }
 
 .sheet-actions,
@@ -663,99 +382,68 @@ a.cal-row:hover {
 }
 
 .vault {
-  margin: auto;
-  max-width: 360px;
-  background: var(--card);
-  border: 4px solid var(--gold);
-  border-radius: 16px;
-  padding: 1.5rem;
-  text-align: center;
   display: grid;
   gap: 0.75rem;
+  max-width: 360px;
+  margin: auto;
+  padding: 1.5rem;
+  border: 4px solid var(--primary);
+  border-radius: 16px;
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  text-align: center;
+}
+
+.vault p {
+  margin: 0;
 }
 
 .vault-title {
+  color: var(--primary);
   font-family: "TeutonFett", serif;
   font-size: 2rem;
-  color: var(--primary);
 }
 
-/* Dialogs */
+/* The print dialog */
 
-.dialog {
-  margin: auto;
-  width: min(440px, calc(100% - 32px));
-  background: var(--card);
-  color: var(--on-surface);
-  border: 2px solid var(--gold);
-  border-radius: 14px;
-  padding: 1.25rem;
+.print-dialog {
+  width: min(440px, calc(100vw - 24px));
 }
 
-.dialog::backdrop {
-  background: rgb(0 0 0 / 55%);
-}
-
-.dialog h2 {
-  font-family: "TeutonFett", serif;
-  font-weight: normal;
-  margin-bottom: 0.5rem;
-}
-
-.dialog p {
-  color: var(--muted);
-  margin-bottom: 0.75rem;
-}
-
-.dialog .field {
+.print-dialog .field {
   display: grid;
   gap: 0.35rem;
-  margin-bottom: 0.75rem;
+  margin: 0;
+  padding: 0;
   border: none;
 }
 
-.dialog input[type="number"],
-.dialog textarea {
+.print-dialog input[type="number"] {
   width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--outline);
+  border-radius: 8px;
   background: var(--surface);
   color: var(--on-surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 0.5rem;
   font: inherit;
 }
 
-.dialog .hint {
+.print-dialog .hint {
+  color: var(--on-surface-variant);
   font-size: 0.8rem;
-  margin: 0.75rem 0 0;
-}
-
-.dialog .error {
-  color: var(--error);
-}
-
-/* The honeypot field: hidden from people, filled in by bots. */
-.hp {
-  position: absolute;
-  left: -9999px;
-  width: 1px;
-  height: 1px;
-}
-
-.site {
-  margin: auto 0 1.5rem;
-  padding-top: 1.5rem;
-  color: var(--muted);
-  font-size: 0.875rem;
-  display: flex;
-  gap: 0.5rem;
 }
 
 /* Print page on screen */
 
-.print-page {
-  padding: 1rem 16px;
+.print-main {
+  display: grid;
+  justify-items: center;
   gap: 1rem;
+  padding: 1rem 16px;
+}
+
+.print-toolbar h1 {
+  font-size: 1.25rem;
 }
 
 .print-toolbar {
@@ -776,13 +464,13 @@ a.cal-row:hover {
   justify-items: center;
   gap: 1rem;
   padding: 4rem 0;
-  color: var(--muted);
+  color: var(--on-surface-variant);
 }
 
 .spinner {
   width: 3rem;
   height: 3rem;
-  border: 4px solid var(--card);
+  border: 4px solid var(--surface-container-high);
   border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
@@ -820,6 +508,13 @@ a.cal-row:hover {
   color: #000;
 }
 
+/* A printed board keeps the paper, ink and gold of the old printed boards. */
+.sheet-page .cell {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--gold);
+}
+
 /* The footer of a printed board: key slots, rules and the QR code. */
 .print-footer {
   display: none;
@@ -847,11 +542,17 @@ a.cal-row:hover {
 }
 
 .print-footer .rules {
-  margin: 0 0 0 3.5mm;
+  margin: 0;
+  padding-left: 3.5mm;
   gap: 0.4mm;
   color: #000;
   font-size: 7pt;
   line-height: 1.2;
+}
+
+.print-notice {
+  margin: 0.6mm 0 0 3.5mm;
+  font-size: 6pt;
 }
 
 .print-qr {
@@ -901,13 +602,11 @@ a.cal-row:hover {
     min-height: 0;
   }
 
-  .top,
-  .weeknav,
+  .mk-header,
   .keys,
-  .howto,
+  .board-tools,
   .backdrop,
-  .dialog,
-  .site,
+  dialog,
   .print-toolbar {
     display: none !important;
   }
@@ -934,8 +633,7 @@ a.cal-row:hover {
     -webkit-print-color-adjust: exact;
   }
 
-  main,
-  .site {
+  #board {
     display: none !important;
   }
 
@@ -945,7 +643,8 @@ a.cal-row:hover {
     visibility: visible;
   }
 
-  .print-page {
+  .print-main {
+    display: block;
     padding: 0;
   }
 

@@ -14,8 +14,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dmikalova/mklv-ui/feedback"
+
 	"github.com/dmikalova/keyforge-bingo/internal/board"
-	"github.com/dmikalova/keyforge-bingo/internal/discord"
 	"github.com/dmikalova/keyforge-bingo/internal/spots"
 	"github.com/dmikalova/keyforge-bingo/internal/store"
 )
@@ -109,12 +110,12 @@ func (f *fakeStore) MarkSuggestionSent(_ context.Context, id int64) error {
 type fakeSender struct {
 	enabled bool
 	err     error
-	got     []discord.Message
+	got     []feedback.Message
 }
 
 func (s *fakeSender) Enabled() bool { return s.enabled }
 
-func (s *fakeSender) Send(_ context.Context, m discord.Message) error {
+func (s *fakeSender) Send(_ context.Context, m feedback.Message) error {
 	s.got = append(s.got, m)
 
 	return s.err
@@ -182,7 +183,7 @@ func TestWeekPages(t *testing.T) {
 	}
 
 	if rec := do(h, http.MethodGet, "/week/1", nil); rec.Code != http.StatusOK ||
-		!bytes.Contains(rec.Body.Bytes(), []byte("Nov 12, 2018")) {
+		!bytes.Contains(rec.Body.Bytes(), []byte("Nov 12 to Nov 18, 2018")) {
 		t.Errorf("GET /week/1 = %d", rec.Code)
 	}
 
@@ -487,16 +488,27 @@ func TestPrint(t *testing.T) {
 func TestCalendarRoute(t *testing.T) {
 	_, _, h := newTest(t)
 
-	rec := do(h, http.MethodGet, "/calendar?month=2019-02&week=7", nil)
-	if !bytes.Contains(rec.Body.Bytes(), []byte(`id="calendar"`)) ||
-		!bytes.Contains(rec.Body.Bytes(), []byte(`<option value="02" selected>`)) {
-		t.Errorf("GET /calendar = %.300s", rec.Body.String())
+	rec := do(h, http.MethodGet, "/calendar?month=2019-02&day=2019-02-11", nil)
+	body := rec.Body.String()
+
+	for _, want := range []string{
+		`<span class="mk-cal-title">February 2019</span>`,
+		// Week 14 runs from Monday Feb 11 to Sunday Feb 17, 2019.
+		`<a class="mk-day mk-selected" href="/week/14" data-mk-day="2019-02-17">17</a>`,
+		`<a class="mk-day" href="/week/15" data-mk-day="2019-02-18">18</a>`,
+	} {
+		if rec.Code != http.StatusOK || !strings.Contains(body, want) {
+			t.Errorf("GET /calendar = %d, lacks %q", rec.Code, want)
+		}
 	}
 
-	// A bad month falls back to the current one.
-	rec = do(h, http.MethodGet, "/calendar?month=nope", nil)
-	if !bytes.Contains(rec.Body.Bytes(), []byte(`<option value="11" selected>`)) {
-		t.Errorf("GET /calendar with a bad month = %.300s", rec.Body.String())
+	if rec := do(
+		h,
+		http.MethodGet,
+		"/calendar?month=nope",
+		nil,
+	); rec.Code != http.StatusBadRequest {
+		t.Errorf("GET /calendar with a bad month = %d, want 400", rec.Code)
 	}
 }
 
@@ -509,30 +521,31 @@ func TestFavicon(t *testing.T) {
 	}
 }
 
-func suggest(h http.Handler, body string, ip string) string {
-	rec := do(h, http.MethodPost, "/suggest", strings.NewReader(body),
+// postFeedback posts the feedback form, as feedback.js of mklv-ui does.
+func postFeedback(h http.Handler, body string, ip string) *httptest.ResponseRecorder {
+	return do(h, http.MethodPost, "/api/feedback", strings.NewReader(body),
 		"Content-Type", "application/json", "X-Forwarded-For", ip)
-
-	return rec.Body.String()
 }
 
 func TestSuggestions(t *testing.T) {
 	fs, sender, h := newTest(t)
 
-	out := suggest(
+	rec := postFeedback(
 		h,
-		`{"suggestion":"  play a deck  ","website":"","board":"w420"}`,
+		`{"message":"  play a deck  ","website":"","board":"w420",`+
+			`"page":"https://bingo.keyforge.cards/week/420"}`,
 		"198.51.100.1",
 	)
-	if !strings.Contains(out, "Thanks!") {
-		t.Fatalf("response = %s", out)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("response = %d %s", rec.Code, rec.Body.String())
 	}
 
 	if len(fs.suggestions) != 1 || fs.suggestions[0] != "play a deck|w420" {
 		t.Errorf("stored %v", fs.suggestions)
 	}
 
-	if len(sender.got) != 1 || sender.got[0].Fields[0].Value != "https://example.com/week/420" {
+	if len(sender.got) != 1 || sender.got[0].Title != "Bingo suggestion #1" ||
+		!hasField(sender.got[0], "Board", "https://bingo.keyforge.cards/week/420") {
 		t.Errorf("sent %+v", sender.got)
 	}
 
@@ -540,107 +553,99 @@ func TestSuggestions(t *testing.T) {
 		t.Errorf("marked sent %v", fs.sent)
 	}
 
-	// A bot that fills the honeypot is thanked but not stored.
-	if out := suggest(
-		h,
-		`{"suggestion":"spam","website":"x"}`,
-		"198.51.100.2",
-	); !strings.Contains(
-		out,
-		"Thanks!",
-	) ||
-		len(fs.suggestions) != 1 {
-		t.Errorf("honeypot: %s, stored %v", out, fs.suggestions)
+	// A bot that fills the honeypot gets a success, but nothing is stored.
+	if rec := postFeedback(h, `{"message":"spam","website":"x"}`, "198.51.100.2"); rec.Code !=
+		http.StatusNoContent || len(fs.suggestions) != 1 {
+		t.Errorf("honeypot: %d, stored %v", rec.Code, fs.suggestions)
 	}
 
-	if out := suggest(
+	if rec := postFeedback(
 		h,
-		`{"suggestion":"   "}`,
+		`{"message":"   "}`,
 		"198.51.100.2",
-	); !strings.Contains(
-		out,
-		"Write a suggestion first.",
-	) {
-		t.Errorf("empty: %s", out)
+	); rec.Code != http.StatusBadRequest ||
+		!bytes.Contains(rec.Body.Bytes(), []byte("write 1 to 1000 characters")) {
+		t.Errorf("empty: %d %s", rec.Code, rec.Body.String())
 	}
 
-	long := `{"suggestion":"` + strings.Repeat("x", maxSuggestion+1) + `"}`
-	if out := suggest(h, long, "198.51.100.2"); !strings.Contains(out, "under 1000") {
-		t.Errorf("long: %s", out)
+	long := `{"message":"` + strings.Repeat("x", maxSuggestion+1) + `"}`
+	if rec := postFeedback(h, long, "198.51.100.2"); rec.Code == http.StatusNoContent {
+		t.Errorf("long: %d", rec.Code)
 	}
 
 	// A bad board ID is dropped, and a random board links to /b/.
-	_ = suggest(h, `{"suggestion":"a","board":"<script>"}`, "198.51.100.3")
-	_ = suggest(h, `{"suggestion":"b","board":"abcdefgh"}`, "198.51.100.3")
+	_ = postFeedback(h, `{"message":"a","board":"<script>"}`, "198.51.100.3")
+	_ = postFeedback(h, `{"message":"b","board":"abcdefgh"}`, "198.51.100.3")
 
 	if fs.suggestions[1] != "a|" || fs.suggestions[2] != "b|abcdefgh" ||
-		sender.got[2].Fields[0].Value != "https://example.com/b/abcdefgh" {
+		!hasField(sender.got[2], "Board", "https://bingo.keyforge.cards/b/abcdefgh") {
 		t.Errorf("board IDs: %v %+v", fs.suggestions, sender.got)
 	}
 
-	if rec := do(
-		h,
-		http.MethodPost,
-		"/suggest",
-		strings.NewReader("{"),
-		"Content-Type",
-		"application/json",
-	); rec.Code != http.StatusBadRequest {
+	if rec := postFeedback(h, "{", "198.51.100.4"); rec.Code != http.StatusBadRequest {
 		t.Errorf("bad JSON = %d", rec.Code)
 	}
+}
+
+// hasField reports whether m has the field name with value.
+func hasField(m feedback.Message, name, value string) bool {
+	for _, f := range m.Fields {
+		if f.Name == name && f.Value == value {
+			return true
+		}
+	}
+
+	return false
 }
 
 func TestSuggestionLimitsAndFailures(t *testing.T) {
 	fs, sender, h := newTest(t)
 
 	for range suggestBurst {
-		_ = suggest(h, `{"suggestion":"x"}`, "198.51.100.1")
+		_ = postFeedback(h, `{"message":"x"}`, "198.51.100.1")
 	}
 
-	if out := suggest(
+	if rec := postFeedback(
 		h,
-		`{"suggestion":"x"}`,
+		`{"message":"x"}`,
 		"198.51.100.1",
-	); !strings.Contains(
-		out,
-		"Try again later",
-	) {
-		t.Errorf("past the burst: %s", out)
+	); rec.Code != http.StatusTooManyRequests {
+		t.Errorf("past the burst: %d", rec.Code)
 	}
 
-	// Discord fails: the suggestion is still stored and the player thanked.
+	// Discord fails: the suggestion is still stored, and the player gets a
+	// success.
 	sender.err = errors.New("discord down")
 	before := len(fs.sent)
+	stored := len(fs.suggestions)
 
-	if out := suggest(
+	if rec := postFeedback(
 		h,
-		`{"suggestion":"x"}`,
+		`{"message":"x"}`,
 		"198.51.100.2",
-	); !strings.Contains(out, "Thanks!") ||
-		len(fs.sent) != before {
-		t.Errorf("discord failure: %s, sent %v", out, fs.sent)
+	); rec.Code != http.StatusNoContent ||
+		len(fs.sent) != before ||
+		len(fs.suggestions) != stored+1 {
+		t.Errorf("discord failure: %d, sent %v", rec.Code, fs.sent)
 	}
 
-	// Discord off: nothing is sent.
+	// Discord off: the suggestion is stored, and nothing is sent.
 	sender.enabled = false
 	calls := len(sender.got)
-	_ = suggest(h, `{"suggestion":"x"}`, "198.51.100.3")
 
-	if len(sender.got) != calls {
-		t.Error("a disabled sender was called")
+	if rec := postFeedback(
+		h,
+		`{"message":"x"}`,
+		"198.51.100.3",
+	); rec.Code != http.StatusNoContent ||
+		len(sender.got) != calls {
+		t.Errorf("a disabled sender: %d, %d calls", rec.Code, len(sender.got)-calls)
 	}
 
 	fs.fail = errors.New("down")
 
-	if out := suggest(
-		h,
-		`{"suggestion":"x"}`,
-		"198.51.100.4",
-	); !strings.Contains(
-		out,
-		"Something went wrong",
-	) {
-		t.Errorf("store failure: %s", out)
+	if rec := postFeedback(h, `{"message":"x"}`, "198.51.100.4"); rec.Code < 500 {
+		t.Errorf("store failure: %d", rec.Code)
 	}
 }
 
@@ -662,60 +667,60 @@ func TestHealthAndStatic(t *testing.T) {
 	}
 }
 
-func TestBaseURLAndClientIP(t *testing.T) {
-	cases := []struct {
-		host, proto, want string
-	}{
-		{"bingo.keyforge.cards", "https", "https://bingo.keyforge.cards"},
-		{"bingo.keyforge.cards", "", "https://bingo.keyforge.cards"},
-		{"localhost:8080", "", "http://localhost:8080"},
-		{"127.0.0.1:8080", "", "http://127.0.0.1:8080"},
+// TestFrameRoutes checks the routes of the page frame: Random week as a link,
+// the link preview image, the 404 page in the shell, and the security
+// headers.
+func TestFrameRoutes(t *testing.T) {
+	_, _, h := newTest(t)
+
+	rec := do(h, http.MethodGet, "/random", nil)
+	if n, err := strconv.Atoi(
+		strings.TrimPrefix(rec.Header().Get("Location"), "/week/"),
+	); rec.Code !=
+		http.StatusSeeOther || err != nil || n < 1 ||
+		n > 420 {
+		t.Errorf("GET /random = %d to %q", rec.Code, rec.Header().Get("Location"))
 	}
 
-	for _, c := range cases {
-		r := httptest.NewRequest(http.MethodGet, "/", nil)
-		r.Host = c.host
+	if rec := do(h, http.MethodGet, "/og.jpg", nil); rec.Code != http.StatusOK ||
+		rec.Header().Get("Content-Type") != "image/jpeg" {
+		t.Errorf("GET /og.jpg = %d %q", rec.Code, rec.Header().Get("Content-Type"))
+	}
 
-		if c.proto != "" {
-			r.Header.Set("X-Forwarded-Proto", c.proto)
+	for _, path := range []string{"/nope", "/week/0", "/b/abcdefgh"} {
+		rec := do(h, http.MethodGet, path, nil)
+		if rec.Code != http.StatusNotFound ||
+			!bytes.Contains(rec.Body.Bytes(), []byte("Page not found")) ||
+			!bytes.Contains(rec.Body.Bytes(), []byte(`id="mk-header"`)) {
+			t.Errorf("GET %s = %d, no 404 page in the shell", path, rec.Code)
 		}
-
-		if got := baseURL(r); got != c.want {
-			t.Errorf("baseURL(%s, %s) = %q, want %q", c.host, c.proto, got, c.want)
-		}
 	}
 
-	r := httptest.NewRequest(http.MethodGet, "/", nil)
-	r.Header.Set("X-Forwarded-For", "6.6.6.6, 203.0.113.7")
-
-	if got := clientIP(r); got != "203.0.113.7" {
-		t.Errorf("clientIP = %q, want the last entry", got)
+	// A trailing slash goes to the path without it.
+	if rec := do(h, http.MethodGet, "/week/420/", nil); rec.Code != http.StatusMovedPermanently ||
+		rec.Header().Get("Location") != "/week/420" {
+		t.Errorf("GET /week/420/ = %d to %q", rec.Code, rec.Header().Get("Location"))
 	}
 
-	r = httptest.NewRequest(http.MethodGet, "/", nil)
-	r.RemoteAddr = "192.0.2.1:1234"
-
-	if got := clientIP(r); got != "192.0.2.1" {
-		t.Errorf("clientIP = %q", got)
+	rec = do(h, http.MethodGet, "/", nil, "X-Forwarded-Proto", "https")
+	if rec.Header().Get("Strict-Transport-Security") == "" ||
+		rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Errorf("headers %v", rec.Header())
 	}
 
-	r.RemoteAddr = "garbage"
-	if got := clientIP(r); got != "garbage" {
-		t.Errorf("clientIP = %q", got)
-	}
-}
+	// The board page and its QR codes name the production host, also on a
+	// Cloud Run host.
+	r := httptest.NewRequest(http.MethodGet, "/week/420", nil)
+	r.Host = "keyforge-bingo-abc.a.run.app"
 
-func TestLimiterPrunes(t *testing.T) {
-	l := newLimiter(time.Second, 1)
-	start := time.Now()
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
 
-	for i := range maxClients {
-		l.allow(strings.Repeat("x", i%7)+string(rune('a'+i%26))+time.Duration(i).String(), 1, start)
-	}
-
-	l.allow("late", 1, start.Add(time.Hour))
-
-	if len(l.clients) > 1 {
-		t.Errorf("%d clients kept, want only the new one", len(l.clients))
+	if bytes.Contains(w.Body.Bytes(), []byte("a.run.app")) ||
+		!bytes.Contains(
+			w.Body.Bytes(),
+			[]byte(`aria-label="QR code for https://bingo.keyforge.cards/week/420"`),
+		) {
+		t.Error("the board page names the request host")
 	}
 }

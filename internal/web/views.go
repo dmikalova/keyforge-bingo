@@ -3,8 +3,9 @@ package web
 import (
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
+
+	"github.com/dmikalova/mklv-ui/layout"
 
 	"github.com/dmikalova/keyforge-bingo/internal/board"
 	"github.com/dmikalova/keyforge-bingo/internal/spots"
@@ -56,16 +57,48 @@ type BoardView struct {
 }
 
 // WeekNav is the week navigation on the board page. Week is 0 for a random
-// board.
+// board. Today is the local date of the player.
 type WeekNav struct {
 	Week    int
 	Current int
 	Start   time.Time
+	Today   time.Time
 }
 
-// Label names the week, for example "Week 420 · Nov 23, 2026".
+// Label names the week on the calendar button, for example "Week 420".
 func (n WeekNav) Label() string {
-	return fmt.Sprintf("Week %d · %s", n.Week, n.Start.Format("Jan 2, 2006"))
+	if n.Week == 0 {
+		return "Pick a week"
+	}
+
+	return fmt.Sprintf("Week %d", n.Week)
+}
+
+// Dates are the days of the week, for example "Nov 23 to Nov 29, 2026".
+func (n WeekNav) Dates() string {
+	end := n.Start.AddDate(0, 0, 6)
+	if end.Year() != n.Start.Year() {
+		return n.Start.Format("Jan 2, 2006") + " to " + end.Format("Jan 2, 2006")
+	}
+
+	return n.Start.Format("Jan 2") + " to " + end.Format("Jan 2, 2006")
+}
+
+// DateNav is the date navigation in the header: the weeks either side, the
+// calendar, This week and Random week.
+func (n WeekNav) DateNav() layout.DateNav {
+	return layout.DateNav{
+		Label:       n.Label(),
+		Prev:        n.Prev(),
+		Next:        n.Next(),
+		Today:       "/",
+		IsToday:     n.Week == n.Current,
+		TodayLabel:  "This week",
+		Random:      "/random",
+		RandomLabel: "Random week",
+		Calendar:    CalendarFor(n.Week, n.Current, n.Today),
+		Legend:      legend,
+	}
 }
 
 // Prev is the previous week's URL, or empty in week 1.
@@ -79,7 +112,7 @@ func (n WeekNav) Prev() string {
 
 // Next is the next week's URL, or empty in the current week.
 func (n WeekNav) Next() string {
-	if n.Week >= n.Current {
+	if n.Week == 0 || n.Week >= n.Current {
 		return ""
 	}
 
@@ -98,8 +131,8 @@ func BoardURL(b board.Board) string {
 	return "/b/" + b.ID
 }
 
-// NewBoardView prepares b for rendering. base is the site's scheme and host.
-func NewBoardView(b board.Board, base string) BoardView {
+// NewBoardView prepares b for rendering.
+func NewBoardView(b board.Board) BoardView {
 	v := BoardView{
 		ID:     b.ID,
 		Title:  b.Layout.Title(),
@@ -107,7 +140,7 @@ func NewBoardView(b board.Board, base string) BoardView {
 		Suffix: b.Layout.Suffix,
 		Cells:  make([]Cell, board.Cells),
 		Keys:   make([]Key, maxKeys),
-		URL:    strings.TrimSuffix(base, "/") + BoardURL(b),
+		URL:    Origin + BoardURL(b),
 	}
 
 	v.Logo, _ = LogoURL(b.Layout.Logo)
@@ -203,13 +236,3 @@ const (
 	vaultClose    = "$_vault = false"
 	resetExpr     = "confirm('Clear every mark on this board?') && ($_marks = $_initial, $_celebrated = false)"
 )
-
-// dialogOpen returns an expression that opens the dialog with id.
-func dialogOpen(id string) string {
-	return "document.getElementById(" + js(id) + ").showModal()"
-}
-
-// dialogClose returns an expression that closes the dialog with id.
-func dialogClose(id string) string {
-	return "document.getElementById(" + js(id) + ").close()"
-}

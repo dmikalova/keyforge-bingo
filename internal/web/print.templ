@@ -1,23 +1,26 @@
 package web
 
-import "strconv"
+import (
+	"strconv"
+
+	"github.com/dmikalova/mklv-ui/layout"
+)
 
 // PrintPage is the print tab. It opens at once with a spinner, then asks the
-// server for the boards; making a hundred boards takes a few seconds.
-templ PrintPage(count int, layout, base, canonical string) {
-	@page("KeyForge Bingo · Print", "Printable KeyForge bingo boards.", base, canonical) {
-		<body
-			class={ "print-page", layout }
-			data-signals={ "{count: " + strconv.Itoa(count) + ", layout: " + js(layout) + "}" }
-			data-init="@post('/print')"
-		>
-			if layout == "portrait" {
-				<style>@page { size: portrait; margin: 0; }</style>
-			} else {
-				<style>@page { size: landscape; margin: 0; }</style>
-			}
+// server for the boards. A hundred boards take a few seconds.
+templ PrintPage(count int, layoutName string) {
+	@layout.Shell(Site, printFrame(count, layoutName)) {
+		if layoutName == "portrait" {
+			<style>@page { size: portrait; margin: 0; }</style>
+		} else {
+			<style>@page { size: landscape; margin: 0; }</style>
+		}
+		// The body sets the signals. templ sorts the attributes of the body, so
+		// the post is on main: Datastar reads it after the signals.
+		<main class="print-main" data-init="@post('/print')">
 			<div class="print-toolbar">
-				<button type="button" class="primary" data-on:click="window.print()">Print</button>
+				<h1>Print boards</h1>
+				<button type="button" class="mk-button mk-primary" data-on:click="window.print()">Print</button>
 				<a href="/">Back to this week</a>
 			</div>
 			<div id="sheets" class="sheets">
@@ -26,7 +29,7 @@ templ PrintPage(count int, layout, base, canonical string) {
 					<p>Making { strconv.Itoa(count) } boards…</p>
 				</div>
 			</div>
-		</body>
+		</main>
 	}
 }
 
@@ -40,12 +43,13 @@ templ PrintSheets(pages [][]BoardView) {
 }
 
 // sheetPage is one printed page of boards. The board page prints one with two
-// blank copies of its board.
+// blank copies of its board. The titles are not headings: the page has its
+// own h1.
 templ sheetPage(boards []BoardView) {
 	<div class="sheet-page">
 		for _, v := range boards {
 			<section class="print-board">
-				@boardTitle(v)
+				@boardTitle(v, false)
 				@grid(v, false)
 				@printFooter(v)
 			</section>

@@ -7,7 +7,9 @@ vocabulary in `CONTEXT.md`.
 
 Run `mage ci:fix && mage ci:check` before calling work done. It must print
 `ALL GREEN`. The build step also fails when a `.templ` file changed without
-`mage templ`.
+`mage templ`. Run `mage ui:check` before you push a change to a page, the
+CSS or `bingo.js` (README: Developing). Check that the board renders real
+spots, not only that the page loads.
 
 ## Package layout
 
@@ -17,13 +19,12 @@ Run `mage ci:fix && mage ci:check` before calling work done. It must print
 | `internal/spots`     | Every spot and the title words, as a Go literal             |
 | `internal/spotgen`   | Makes spots from the card dataset for `mage spots:generate` |
 | `internal/board`     | Board layout rules, weeks and board IDs                     |
-| `internal/localday`  | The player's date from the `tz` time zone cookie            |
 | `internal/store`     | The Postgres queries                                        |
-| `internal/server`    | The routes, rate limits and the suggestion flow             |
+| `internal/server`    | The routes, the rate limits and the suggestion store        |
 | `internal/web`       | templ pages, view models and the embedded static files      |
-| `internal/discord`   | The suggestion webhook sender, ported from den              |
 | `internal/config`    | Reading `/secrets/config.json` and validating it            |
 | `db/schema.hcl`      | The Atlas schema that CI applies to Supabase                |
+| `uicheck`            | The browser checks of `mage ui:check` (its own Go module)   |
 
 ## Rules
 
@@ -48,13 +49,16 @@ Run `mage ci:fix && mage ci:check` before calling work done. It must print
   bingo's own, such as `cool-moor`, goes in `static/img/bg`.
 - **Commit the generated templ code.** Run `mage templ` after editing a
   `.templ` file.
-- **The themes come from mklv-ui.** `theme/themes.json` is a copy of the
-  keyforge.cards themes. Run `mage theme` after you change it. Commit the
-  generated `theme.css` and `theme.js`. Do not set a page color in `app.css`.
-  Use a theme role, such as `var(--primary)`.
-- **Every HTML page has a canonical link.** `web.Canonical` makes it from
-  `web.Origin`, the routed path and the query parameters that pick the page
-  content. Never use `r.Host`. Only `/print` keeps parameters: `count` and
+- **The frame and the themes come from keyforge-ui and mklv-ui.** Do not
+  add a header, a footer, a dialog of the frame or a theme file here.
+  `web.Site` gets them from `kfui.NewSite`. Change the house themes in
+  keyforge-ui, and the components in mklv-ui.
+- **Use theme roles on the screen.** Do not set a screen color in `app.css`.
+  Use a role, such as `var(--primary)`. Only a printed board keeps the paper,
+  ink and gold of the old printed boards.
+- **Every HTML page has a canonical link.** The page shell makes it from
+  `web.Origin` and the `Path` of the page: the routed path and the query
+  parameters that pick the page content. Never use `r.Host`. Only `/print` keeps parameters: `count` and
   `layout`. Drop all other parameters, such as `utm_source`. A week page and
   a random board page link to themselves. An error page has no canonical
   link.

@@ -1,6 +1,10 @@
 package web
 
-import "github.com/dmikalova/keyforge-bingo/internal/board"
+import (
+	"strings"
+
+	"github.com/dmikalova/keyforge-bingo/internal/board"
+)
 
 // assetBase is where keyforge-data publishes the shared KeyForge images: the
 // icons at icons/<group>/<name>.webp and the art at art/<group>/<name>.webp
@@ -82,4 +86,32 @@ func KeyURL(color board.KeyColor, forged bool) string {
 	}
 
 	return assetBase + "icons/token/key-" + string(color) + "-" + state + ".webp"
+}
+
+// The sizes of the images, for the width and height attributes. The page
+// keeps the room of an image before it loads. CSS sets the size it shows at.
+const (
+	// keySize is the size of a key token, 73 pixels square.
+	keySize = "73"
+	// bgSize is the size of a spot background. The images have about a
+	// square shape, and CSS fits each one in its box.
+	bgSize = "256"
+)
+
+// logoWidth returns the width of a board logo image.
+func logoWidth(src string) string {
+	if strings.HasSuffix(src, "keyforge-flat.webp") {
+		return "816"
+	}
+
+	return "640"
+}
+
+// logoHeight returns the height of a board logo image.
+func logoHeight(src string) string {
+	if strings.HasSuffix(src, "keyforge-flat.webp") {
+		return "400"
+	}
+
+	return "315"
 }

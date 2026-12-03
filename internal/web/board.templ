@@ -1,163 +1,41 @@
 package web
 
-import "strconv"
+import (
+	"strconv"
 
-// BoardPage is a playable board: a week's board or a random board.
-templ BoardPage(v BoardView, nav WeekNav, cal CalendarView, base, canonical string) {
-	@page(pageTitle(v, nav), "Play this week's KeyForge bingo board, track it on your phone, or make your own.", base, canonical) {
-		<body>
-			<header class="top">
-				<a class="brand" href="/">KeyForge Bingo</a>
-				<nav class="actions">
-					<form method="post" action="/random">
-						<button type="submit">Random board</button>
-					</form>
-					<button type="button" data-on:click={ dialogOpen("print") }>Print</button>
-					<button type="button" data-on:click={ dialogOpen("suggest") }>Suggest</button>
-					<label class="theme-picker" title="Theme">
-						@paletteIcon()
-						<span class="sr-only">Theme</span>
-						<select data-theme-picker aria-label="Theme"></select>
-					</label>
-				</nav>
-			</header>
-			<main
-				id="board"
-				data-signals={ stateExpr(v) }
-				data-computed:_lines={ linesExpr }
-				data-effect={ saveExpr }
-			>
-				@weekNav(nav, cal)
-				@boardTitle(v)
-				@grid(v, true)
-				@keys(v)
-				<details class="howto">
-					<summary>How to play</summary>
-					@rules()
-					<p>A new board comes each Monday at midnight, your local time.</p>
-					<button type="button" class="link" data-on:click={ resetExpr }>Clear this board's marks</button>
-				</details>
-				@sheet()
-				@vault()
-			</main>
-			<div class="print-copies landscape" aria-hidden="true">
-				@sheetPage([]BoardView{v, v})
-			</div>
-			@printDialog()
-			@suggestDialog(v.ID)
-			<footer class="site">
-				<a href="https://keyforge.cards">keyforge.cards</a>
-				<span>·</span>
-				<a href="https://github.com/dmikalova/keyforge-bingo">Source</a>
-			</footer>
-		</body>
-	}
-}
+	"github.com/dmikalova/mklv-ui/icons"
+	"github.com/dmikalova/mklv-ui/layout"
+)
 
-func pageTitle(v BoardView, nav WeekNav) string {
-	if nav.Week > 0 {
-		return "KeyForge Bingo · Week " + strconv.Itoa(nav.Week)
-	}
-
-	return "KeyForge Bingo · " + v.Title
-}
-
-templ weekNav(nav WeekNav, cal CalendarView) {
-	<div class="weeknav">
-		if nav.Week > 0 {
-			if nav.Prev() != "" {
-				<a class="arrow" href={ templ.SafeURL(nav.Prev()) } aria-label="Previous week">‹</a>
+// BoardPage is a playable board: a week's board or a random board. path is
+// the routed path, for the canonical link.
+templ BoardPage(v BoardView, nav WeekNav, path string) {
+	@layout.Shell(Site, boardFrame(v, nav, path)) {
+		<main
+			id="board"
+			data-week={ strconv.Itoa(nav.Current) }
+			data-signals={ stateExpr(v) }
+			data-computed:_lines={ linesExpr }
+			data-effect={ saveExpr }
+		>
+			if nav.Week > 0 {
+				<p class="week-dates">Week { strconv.Itoa(nav.Week) } · { nav.Dates() }</p>
 			} else {
-				<span class="arrow disabled">‹</span>
+				<p class="week-dates">Random board</p>
 			}
-		}
-		<div class="weekpick" data-on:click__outside="$_cal = false" data-on:keydown__window="evt.key === 'Escape' && ($_cal = false)">
-			<button type="button" class="week-button" aria-haspopup="dialog" data-on:click="$_cal = !$_cal">
-				@calendarIcon()
-				if nav.Week > 0 {
-					<span>{ nav.Label() }</span>
-				} else {
-					<span>Pick a week</span>
-				}
-			</button>
-			<div class="calendar-pop" role="dialog" aria-label="Pick a week" style="display: none" data-show="$_cal">
-				@Calendar(cal)
-			</div>
+			@boardTitle(v, true)
+			@grid(v, true)
+			@keys(v)
+			<p class="board-tools">
+				<button type="button" class="link" data-on:click={ resetExpr }>Clear this board's marks</button>
+			</p>
+			@sheet()
+			@vault()
+		</main>
+		<div class="print-copies landscape" aria-hidden="true">
+			@sheetPage([]BoardView{v, v})
 		</div>
-		if nav.Week > 0 {
-			if nav.Next() != "" {
-				<a class="arrow" href={ templ.SafeURL(nav.Next()) } aria-label="Next week">›</a>
-			} else {
-				<span class="arrow disabled">›</span>
-			}
-		}
-		if nav.Week != nav.Current {
-			<a class="button primary" href="/">This week</a>
-		}
-	</div>
-}
-
-templ calendarIcon() {
-	<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<rect x="3" y="4" width="18" height="18" rx="2"></rect>
-		<path d="M16 2v4M8 2v4M3 10h18"></path>
-	</svg>
-}
-
-// Calendar is one month of the week picker. The month buttons and pickers
-// fetch the next month from the server, which patches this element.
-templ Calendar(c CalendarView) {
-	<div id="calendar" class="calendar">
-		<div class="cal-head">
-			<button type="button" class="cal-step" aria-label="Previous month" disabled?={ c.Prev == "" } data-on:click={ calendarGetExpr(c.Prev) }>‹</button>
-			<select id="cal-month" aria-label="Month" data-on:change={ calendarPickExpr(c.Selected) }>
-				for _, m := range Months {
-					<option value={ monthValue(m) } selected?={ m == c.Month }>{ m.String() }</option>
-				}
-			</select>
-			<select id="cal-year" aria-label="Year" data-on:change={ calendarPickExpr(c.Selected) }>
-				for _, y := range c.Years {
-					<option value={ strconv.Itoa(y) } selected?={ y == c.Year }>{ strconv.Itoa(y) }</option>
-				}
-			</select>
-			<button type="button" class="cal-step" aria-label="Next month" disabled?={ c.Next == "" } data-on:click={ calendarGetExpr(c.Next) }>›</button>
-		</div>
-		<div class="cal-grid">
-			<div class="cal-row cal-labels">
-				<span class="cal-week">Wk</span>
-				for _, d := range []string{"M", "T", "W", "T", "F", "S", "S"} {
-					<span>{ d }</span>
-				}
-			</div>
-			for _, r := range c.Rows {
-				if r.Disabled {
-					<span class="cal-row disabled">
-						@calendarRow(r)
-					</span>
-				} else {
-					<a
-						class={ "cal-row", templ.KV("selected", r.Week == c.Selected), templ.KV("current", r.Week == c.Current) }
-						href={ templ.SafeURL(WeekURL(r.Week)) }
-						data-class:won={ weekStatusExpr(r.Week, "won") }
-						data-class:playing={ weekStatusExpr(r.Week, "playing") }
-					>
-						@calendarRow(r)
-					</a>
-				}
-			}
-		</div>
-		<p class="cal-legend"><span class="swatch won"></span> 3+ keys <span class="swatch playing"></span> in progress</p>
-	</div>
-}
-
-templ calendarRow(r CalendarRow) {
-	<span class="cal-week">
-		if !r.Disabled {
-			{ strconv.Itoa(r.Week) }
-		}
-	</span>
-	for _, d := range r.Days {
-		<span class={ templ.KV("out", !d.InMonth) }>{ strconv.Itoa(d.Day) }</span>
+		@printDialog()
 	}
 }
 
@@ -204,9 +82,9 @@ templ grid(v BoardView, interactive bool) {
 templ cellBody(c Cell, lazy bool) {
 	if c.Background != "" {
 		if lazy {
-			<img class="bg" src={ c.Background } alt="" loading="lazy"/>
+			<img class="bg" src={ c.Background } alt="" width={ bgSize } height={ bgSize } loading="lazy"/>
 		} else {
-			<img class="bg" src={ c.Background } alt=""/>
+			<img class="bg" src={ c.Background } alt="" width={ bgSize } height={ bgSize }/>
 		}
 	}
 	<span>{ c.Text }</span>
@@ -224,8 +102,8 @@ templ keys(v BoardView) {
 						style="display: none"
 					}
 				>
-					<img class="unforged" src={ k.Unforged } alt="Unforged key"/>
-					<img class="forged" src={ k.Forged } alt="Forged key"/>
+					<img class="unforged" src={ k.Unforged } alt="Unforged key" width={ keySize } height={ keySize }/>
+					<img class="forged" src={ k.Forged } alt="Forged key" width={ keySize } height={ keySize }/>
 				</div>
 			}
 		</div>
@@ -238,7 +116,7 @@ templ keys(v BoardView) {
 templ sheet() {
 	<div class="backdrop" style="display: none" data-show={ sheetShowExpr } data-on:click={ sheetClose }>
 		<div class="sheet" role="dialog" aria-modal="true" data-on:click="evt.stopPropagation()">
-			<img class="sheet-bg" alt="" data-attr:src={ templ.SafeURL(sheetBgExpr) } data-show={ sheetHasBg }/>
+			<img class="sheet-bg" alt="" width={ bgSize } height={ bgSize } data-attr:src={ templ.SafeURL(sheetBgExpr) } data-show={ sheetHasBg }/>
 			<p class="sheet-difficulty" data-text={ sheetDiffExpr }></p>
 			<p class="sheet-text" data-text={ sheetTextExpr }></p>
 			<div class="sheet-actions">
@@ -268,9 +146,14 @@ templ vault() {
 // printDialog opens the print page in a new tab. The dialog closes on submit,
 // after the browser has checked the count, so a bad count shows its message.
 templ printDialog() {
-	<dialog id="print" class="dialog">
-		<form method="get" action="/print" target="_blank" onsubmit="this.closest('dialog').close()">
-			<h2>Print boards</h2>
+	<dialog id="print" class="mk-dialog print-dialog" aria-labelledby="print-title">
+		<div class="mk-dialog-head">
+			<h2 id="print-title">Print boards</h2>
+			<button type="button" class="mk-icon-btn mk-close" data-mk-close aria-label="Close" title="Close (Esc)">
+				@icons.Close(icons.Size(16))
+			</button>
+		</div>
+		<form class="mk-dialog-body" method="get" action="/print" target="_blank" onsubmit="this.closest('dialog').close()">
 			<p>
 				Each printed board is a new random board with a QR code, so players can
 				track it on a phone.
@@ -285,59 +168,10 @@ templ printDialog() {
 				<label><input type="radio" name="layout" value="portrait"/> Portrait, 1 board per page</label>
 			</fieldset>
 			<div class="dialog-actions">
-				<button type="button" data-on:click={ dialogClose("print") }>Cancel</button>
-				<button type="submit" class="primary">Make and print</button>
+				<button type="button" class="mk-button" data-mk-close>Cancel</button>
+				<button type="submit" class="mk-button mk-primary">Make and print</button>
 			</div>
 			<p class="hint">To print only this board, use your browser's Print command.</p>
 		</form>
 	</dialog>
-}
-
-templ suggestDialog(boardID string) {
-	<dialog
-		id="suggest"
-		class="dialog"
-		data-signals={ "{suggestion: '', website: '', board: " + js(boardID) + "}" }
-	>
-		@SuggestForm("")
-	</dialog>
-}
-
-// SuggestForm is the suggestion form. msg is an error to show, or empty.
-templ SuggestForm(msg string) {
-	<div id="suggest-body">
-		<h2>Suggest a spot</h2>
-		<p>Ideas for new spots, fixes to a spot, or anything else about the board.</p>
-		<textarea
-			rows="4"
-			maxlength="1000"
-			aria-label="Your suggestion"
-			placeholder="win a game with only creatures from one house"
-			data-bind:suggestion
-		></textarea>
-		<input class="hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" data-bind:website/>
-		if msg != "" {
-			<p class="error">{ msg }</p>
-		}
-		<div class="dialog-actions">
-			<button type="button" data-on:click={ dialogClose("suggest") }>Cancel</button>
-			<button
-				type="button"
-				class="primary"
-				data-attr:disabled="$suggestion.trim() === ''"
-				data-on:click="@post('/suggest')"
-			>Send</button>
-		</div>
-	</div>
-}
-
-// SuggestThanks replaces the form after a suggestion is stored.
-templ SuggestThanks() {
-	<div id="suggest-body">
-		<h2>Thanks!</h2>
-		<p>Your suggestion is saved.</p>
-		<div class="dialog-actions">
-			<button type="button" class="primary" data-on:click={ dialogClose("suggest") }>Close</button>
-		</div>
-	</div>
 }

@@ -1,6 +1,13 @@
 // Board helpers for the Datastar expressions on the board page. Progress
 // lives in localStorage under "bingo:<board id>"; the server never sees it.
+// The page loads it with defer, before Datastar, so window.bingo is ready
+// for the Datastar expressions.
 (() => {
+  // A page without a board, such as the 404 page, needs nothing here.
+  if (!document.getElementById("board") && !document.getElementById("sheets")) {
+    return;
+  }
+
   const size = 6;
   const cells = size * size;
 
@@ -89,67 +96,25 @@
 
   document.addEventListener("DOMContentLoaded", fit);
 
-  // The tz cookie tells the server the player's IANA time zone, so the week
-  // changes at the player's Monday midnight. Every keyforge.cards site shares
-  // the one cookie:
-  //
-  //   tz=<IANA zone name>; Domain=keyforge.cards; Path=/; Max-Age=31536000;
-  //   SameSite=Lax; Secure
-  //
-  // The Domain attribute applies only on keyforge.cards and its subdomains: a
-  // browser drops a cookie for another domain, as on localhost.
-  const syncTimeZone = () => {
-    let zone = "";
-    try {
-      zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    } catch {
-      return false;
-    }
-    if (!zone || zone.length > 64) {
-      return false;
-    }
-    const readZone = () => {
-      const c = document.cookie.split("; ").find((p) => p.startsWith("tz="));
-      if (c === undefined) {
-        return undefined;
-      }
-      try {
-        return decodeURIComponent(c.slice(3));
-      } catch {
-        return c.slice(3);
-      }
-    };
-    const before = readZone();
-    if (before === zone) {
-      return false;
-    }
-    const host = location.hostname;
-    const domain = host === "keyforge.cards" || host.endsWith(".keyforge.cards")
-      ? "; Domain=keyforge.cards"
-      : "";
-    document.cookie = "tz=" + zone + domain + "; Path=/; Max-Age=31536000; SameSite=Lax; Secure";
-    // True only on a first visit with cookies allowed.
-    return before === undefined && readZone() === zone;
+  // weekOf returns the week number of a YYYY-MM-DD date. Week 1 starts on
+  // Monday 2018-11-12, as in the board package.
+  const epoch = Date.UTC(2018, 10, 12);
+  const weekOf = (day) => {
+    const [y, m, d] = day.split("-").map(Number);
+    return Math.floor((Date.UTC(y, m - 1, d) - epoch) / (7 * 864e5)) + 1;
   };
 
-  // mondayOf returns the Monday on or before a date, as YYYY-MM-DD.
-  const mondayOf = (y, m, d) => {
-    const t = new Date(Date.UTC(y, m, d));
-    t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
-    return t.toISOString().slice(0, 10);
-  };
-
-  // A first visit has no cookie, so the server made the page for the UTC
-  // week. On the home page, when the local week is another week, load the
-  // page again one time with the new cookie. A page of a given week never
-  // reloads.
-  if (syncTimeZone() && location.pathname === "/" && !location.search) {
-    const now = new Date();
-    const local = mondayOf(now.getFullYear(), now.getMonth(), now.getDate());
-    const utc = mondayOf(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-    if (local !== utc) {
-      location.reload();
-    }
+  // A first visit has no tz cookie, so the server made the home page for the
+  // UTC week. If tz.js wrote a new zone and the local week is another week,
+  // the home page loads again, one time each day. A page of a given week
+  // never reloads.
+  const tz = globalThis.mklvTZ;
+  const served = Number(document.getElementById("board")?.dataset.week || 0);
+  if (
+    tz && tz.changed && location.pathname === "/" && !location.search && served &&
+    served !== weekOf(tz.localDay())
+  ) {
+    tz.reloadOnce("bingo-tz-reload");
   }
 
   // merge keeps the free cells marked whatever was stored.
@@ -168,7 +133,6 @@
         _celebrated: s ? Boolean(s.celebrated) : false,
         _sheet: -1,
         _vault: false,
-        _cal: false,
       };
     },
 
@@ -206,6 +170,7 @@
       } catch {
         // Storage is full or blocked; the board still works for this visit.
       }
+      globalThis.mklvCalendar?.refresh?.();
     },
 
     // toggle flips cell i, except a free cell, which stays marked.
@@ -234,4 +199,34 @@
       return { text: d.spotText, difficulty: d.spotDifficulty, bg: d.spotBg };
     },
   };
+
+  // The calendar of mklv-ui colors each day by the board of its week.
+  globalThis.mklvCalendar = globalThis.mklvCalendar || {};
+  globalThis.mklvCalendar.status = (day) => window.bingo.status("w" + weekOf(day));
+
+  // closeOverlays closes the spot sheet and the vault. Their backdrops close
+  // them on a click.
+  const closeOverlays = () => {
+    let closed = false;
+    for (const b of document.querySelectorAll(".backdrop")) {
+      if (getComputedStyle(b).display !== "none") {
+        b.click();
+        closed = true;
+      }
+    }
+    return closed;
+  };
+
+  // A dialog of the page frame opens over the board: close the overlays.
+  document.addEventListener("mklv:open", closeOverlays);
+
+  // Esc closes the spot sheet or the vault.
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.key !== "Escape") {
+      return;
+    }
+    if (closeOverlays()) {
+      e.preventDefault();
+    }
+  });
 })();

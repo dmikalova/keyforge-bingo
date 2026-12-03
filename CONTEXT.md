@@ -67,8 +67,8 @@ spots start marked.
 
 ## Suggestion
 
-Text from the suggestion form. The store keeps it, and the server posts it to
-a Discord channel webhook.
+Text from the Feedback dialog. The store keeps it with the board, and the
+server posts it to a Discord channel webhook.
 
 ## Config secret
 

@@ -76,19 +76,21 @@ a spot.
   Monday at 00:00 UTC.
 - Week 1 starts on Monday 2018-11-12. It contains 2018-11-15.
 
-| Route            | Purpose                                              |
-| ---------------- | ---------------------------------------------------- |
-| `GET /`          | The board of the current week                        |
-| `GET /week/{n}`  | The board of week `n`, with its date                 |
-| `POST /random`   | Make a random board, then redirect to it             |
-| `GET /b/{id}`    | A random board                                       |
-| `GET /print`     | Print `count` new random boards                      |
-| `POST /suggest`  | Store a suggestion and send it to Discord            |
-| `GET /health`    | Liveness, no database                                |
+| Route                | Purpose                                   |
+| -------------------- | ----------------------------------------- |
+| `GET /`              | The board of the current week             |
+| `GET /week/{n}`      | The board of week `n`, with its date      |
+| `GET /random`        | Redirect to the board of a random week    |
+| `GET /b/{id}`        | A random board                            |
+| `GET /print`         | Print `count` new random boards           |
+| `POST /api/feedback` | Store a suggestion and send it to Discord |
+| `GET /health`        | Liveness, no database                     |
 
-The board page has previous and next arrows, a "This week" button and a
-calendar. Each calendar row is one week. A row shows a played week as won or
-in progress.
+The header has the date navigation of mklv-ui: the previous week, the
+calendar, the next week, This week and Random week. This week is always
+there, and it is off on the current week. Each calendar row runs from Monday
+to Sunday, and a day opens the board of its week. The days of a played week
+show it as won or in progress.
 
 ## Progress and keys
 
@@ -117,12 +119,13 @@ in progress.
 - Gold cell borders.
 - Spot backgrounds at 10% opacity.
 - The key token art for the keys.
-- The page colors come from the keyforge.cards themes of mklv-ui. The player
-  picks a theme in the header. The choice is shared with the other
+- The page frame and the themes come from keyforge-ui and mklv-ui. The player
+  picks a theme in the Theme dialog. The choice is shared with the other
   keyforge.cards sites.
-- The board cells stay paper, ink and gold in every theme. A marked cell uses
-  the primary color of the theme.
-- The rules text is in a "How to play" section that opens and closes.
+- On the screen, the cells use theme roles, so dark and light mode look
+  right. A marked cell uses the primary container of the theme. A printed
+  board keeps the paper, ink and gold of the old printed boards.
+- The rules text is in the Help dialog: How to play.
 - The binary embeds the images as WebP.
 
 ## Print
@@ -138,7 +141,9 @@ in progress.
 
 ## Suggestions
 
-- A form stores each suggestion in the `keyforge_bingo.suggestions` table.
+- The Feedback dialog of the page frame sends each suggestion, with the board.
+  The `feedback` package of mklv-ui stores it in the
+  `keyforge_bingo.suggestions` table.
 - After the insert, the app sends the suggestion to a Discord channel webhook.
   If the send fails, the app logs the error. The form still succeeds.
 - The webhook URL is `BINGO_SUGGESTIONS_WEBHOOK_URL` in
@@ -148,19 +153,8 @@ in progress.
 
 ## Shared UI
 
-The rollout and the cleanup of the first plan are done. The git history has
-them.
+The move to the shared page frame is done. The git history has it.
 
-- Move to the shared header from keyforge-ui. Remove the footer. The Ghost
-  Galaxy notice moves to the About dialog.
-- Use the shared date navigation: previous, calendar, next, This week, and
-  Random. This week is always shown, and it is off on the current week.
-  Random already goes to a random week.
-- Use the mklv-ui packages in place of the local copies: `static`, `robots`,
-  `ratelimit` (`NewBucket`), `localday` with `tz.js`, `feedback` with a store
-  for the suggestions, and `icons`. Delete `internal/discord`.
-- Replace the hard-coded paper, ink, and gold colors with theme roles where
-  the screen needs them, so light mode looks right. Keep the print colors.
 - Make the link preview image with the shared preview generator.
 
 ## Later

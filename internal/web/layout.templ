@@ -1,45 +1,55 @@
 package web
 
-// page is the HTML shell every page shares.
-templ page(title, description, base, canonical string) {
-	<!DOCTYPE html>
-	<html lang="en">
-		<head>
-			<meta charset="utf-8"/>
-			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			<title>{ title }</title>
-			<meta name="description" content={ description }/>
-			<link rel="canonical" href={ canonical }/>
-			<meta property="og:type" content="website"/>
-			<meta property="og:title" content={ title }/>
-			<meta property="og:description" content={ description }/>
-			<meta property="og:site_name" content="keyforge.cards"/>
-			<meta property="og:image" content={ base + "/static/img/og.jpg" }/>
-			<meta property="og:image:type" content="image/jpeg"/>
-			<meta property="og:image:width" content="1200"/>
-			<meta property="og:image:height" content="630"/>
-			<meta name="twitter:card" content="summary_large_image"/>
-			<meta name="theme-color" content="#2b1d33"/>
-			<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
-			<link rel="preload" href="/static/font/TeutonFett-Regular.woff" as="font" type="font/woff" crossorigin/>
-			<script src={ Asset("js/theme.js") }></script>
-			<link rel="stylesheet" href={ Asset("css/theme.css") }/>
-			<link rel="stylesheet" href={ Asset("css/app.css") }/>
-			<script src={ Asset("js/bingo.js") }></script>
-			<script type="module" src={ Asset("js/datastar.js") }></script>
-		</head>
-		{ children... }
-	</html>
+import "github.com/dmikalova/mklv-ui/icons"
+
+// aboutText is the first part of the About dialog: what the site is.
+templ aboutText() {
+	<p>
+		KeyForge Bingo has one shared board each week. Mark the spots that happen
+		in your games, and forge a key for each full row, column or diagonal. Your
+		marks stay on this device.
+	</p>
+	<p>
+		Pick another week in the calendar, press <kbd>r</kbd> to go to a random week, or
+		print new boards with a QR code to use at an event. Send ideas for new spots with
+		Feedback, or to { "@dmikalova" } on Discord.
+	</p>
 }
 
-// boardTitle is the board's name with the KeyForge logo between its halves,
-// as on the old printed boards: "The <prefix> [logo] <suffix>".
-templ boardTitle(v BoardView) {
-	<h1 class="title">
-		<span>The { v.Prefix }</span>
-		<img class="logo" src={ v.Logo } alt="KeyForge"/>
-		<span>{ v.Suffix }</span>
-	</h1>
+// helpText is the content of the Help dialog: the rules of the old printed
+// boards and the controls of the page.
+templ helpText() {
+	<div class="howto">
+		@rules()
+		<p>A new board comes each Monday at midnight, your local time.</p>
+		<p>
+			Tap a spot to mark it. On a phone, a tap opens the spot first, so you can
+			read all its text. On a large screen, a right click or a long press opens
+			it.
+		</p>
+	</div>
+}
+
+// boardTitle is the name of the board with the KeyForge logo between its
+// halves, as on the old printed boards: "The <prefix> [logo] <suffix>". The
+// board page shows it as the h1. The printed copies show it as a div, so a
+// page has one h1.
+templ boardTitle(v BoardView, heading bool) {
+	if heading {
+		<h1 class="title">
+			@titleParts(v)
+		</h1>
+	} else {
+		<div class="title">
+			@titleParts(v)
+		</div>
+	}
+}
+
+templ titleParts(v BoardView) {
+	<span>The { v.Prefix }</span>
+	<img class="logo" src={ v.Logo } alt="KeyForge" width={ logoWidth(v.Logo) } height={ logoHeight(v.Logo) }/>
+	<span>{ v.Suffix }</span>
 }
 
 // printFooter is what a printed board has under the grid: three key slots to
@@ -49,10 +59,13 @@ templ printFooter(v BoardView) {
 	<div class="print-footer">
 		<div class="print-keys">
 			for _, k := range v.Keys[:3] {
-				<img src={ k.Unforged } alt=""/>
+				<img src={ k.Unforged } alt="" width={ keySize } height={ keySize }/>
 			}
 		</div>
-		@rules()
+		<div>
+			@rules()
+			<p class="print-notice">Unofficial. Not endorsed by Ghost Galaxy.</p>
+		</div>
 		<div class="print-qr">
 			@templ.Raw(qrSVG(v.URL))
 			<span class="url">{ v.URL }</span>
@@ -67,16 +80,10 @@ templ rules() {
 		<li>Don't interrupt your game to mark off spots. Wait until your match is finished or you might get DQed!</li>
 		<li>Consider the entire board state and both players. Your opponent's gameplay can help you to forge keys!</li>
 		<li>Do as much as you can. Interpret the spots liberally!</li>
-		<li>Unofficial and not endorsed by Ghost Galaxy. Send ideas with the Suggest button, or to { "@dmikalova" } on Discord.</li>
 	</ul>
 }
 
-// paletteIcon is the icon of the theme picker.
-templ paletteIcon() {
-	<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"></path>
-		<circle cx="7.5" cy="11" r="1.2"></circle>
-		<circle cx="10.5" cy="7" r="1.2"></circle>
-		<circle cx="15" cy="7.5" r="1.2"></circle>
-	</svg>
+// printIcon is the icon of the Print action.
+templ printIcon() {
+	@icons.Print(icons.Size(18))
 }

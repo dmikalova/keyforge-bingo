@@ -8,11 +8,15 @@ import (
 	"time"
 )
 
-// pageWeek returns the week number in a board page's title.
-var pageWeek = regexp.MustCompile(`<title>KeyForge Bingo · Week (\d+)</title>`)
+// pageWeek returns the week number on the calendar button of a board page.
+var pageWeek = regexp.MustCompile(`<span>Week (\d+)</span>`)
 
-// currentRow finds the calendar row marked as the player's week.
-var currentRow = regexp.MustCompile(`class="cal-row[^"]*\bcurrent\b[^"]*"\s+href="/week/(\d+)"`)
+// currentRow finds the week of the calendar day marked as the player's today.
+// selectedRow finds the week of the days that the calendar marks as the week
+// of the page.
+var selectedRow = regexp.MustCompile(`class="mk-day[^"]*\bmk-selected\b[^"]*" href="/week/(\d+)"`)
+
+var currentRow = regexp.MustCompile(`class="mk-day[^"]*\bmk-today\b[^"]*" href="/week/(\d+)"`)
 
 func cookie(tz string) []string {
 	if tz == "" {
@@ -61,7 +65,7 @@ func TestLocalWeek(t *testing.T) {
 			t.Errorf("%s: GET / shows week %v, want %s", c.name, m, c.want)
 		}
 
-		if m := currentRow.FindStringSubmatch(body); m == nil || m[1] != c.want {
+		if m := selectedRow.FindStringSubmatch(body); m == nil || m[1] != c.want {
 			t.Errorf("%s: the calendar marks week %v, want %s", c.name, m, c.want)
 		}
 
@@ -73,12 +77,20 @@ func TestLocalWeek(t *testing.T) {
 			)
 		}
 
-		// The current week has no next arrow.
-		if strings.Contains(body, `aria-label="Next week"`) {
+		// The current week has no next link.
+		if strings.Contains(body, `<a class="mk-icon-btn mk-next"`) {
 			t.Errorf("%s: GET / has a next arrow", c.name)
 		}
 
-		rec = do(h, http.MethodGet, "/calendar?month=2026-11&week=0", nil, cookie(c.tz)...)
+		// The month of the local day of the player shows today.
+		loc, err := time.LoadLocation(c.tz)
+		if err != nil || len(c.tz) > 64 {
+			loc = time.UTC
+		}
+
+		month := c.at.In(loc).Format("2006-01")
+
+		rec = do(h, http.MethodGet, "/calendar?month="+month, nil, cookie(c.tz)...)
 		if m := currentRow.FindStringSubmatch(rec.Body.String()); m == nil || m[1] != c.want {
 			t.Errorf("%s: /calendar marks week %v, want %s", c.name, m, c.want)
 		}
