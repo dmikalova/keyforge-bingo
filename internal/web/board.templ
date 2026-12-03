@@ -3,8 +3,8 @@ package web
 import "strconv"
 
 // BoardPage is a playable board: a week's board or a random board.
-templ BoardPage(v BoardView, nav WeekNav, cal CalendarView, base string) {
-	@page(pageTitle(v, nav), "Play this week's KeyForge bingo board, track it on your phone, or make your own.", base) {
+templ BoardPage(v BoardView, nav WeekNav, cal CalendarView, base, canonical string) {
+	@page(pageTitle(v, nav), "Play this week's KeyForge bingo board, track it on your phone, or make your own.", base, canonical) {
 		<body>
 			<header class="top">
 				<a class="brand" href="/">KeyForge Bingo</a>

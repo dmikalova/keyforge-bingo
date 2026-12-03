@@ -52,6 +52,16 @@ Run `mage ci:fix && mage ci:check` before calling work done. It must print
   keyforge.cards themes. Run `mage theme` after you change it. Commit the
   generated `theme.css` and `theme.js`. Do not set a page color in `app.css`.
   Use a theme role, such as `var(--primary)`.
+- **Every HTML page has a canonical link.** `web.Canonical` makes it from
+  `web.Origin`, the routed path and the query parameters that pick the page
+  content. Never use `r.Host`. Only `/print` keeps parameters: `count` and
+  `layout`. Drop all other parameters, such as `utm_source`. A week page and
+  a random board page link to themselves. An error page has no canonical
+  link.
+- **robots.txt and the sitemap come from mklv-ui.** `robots.Handler` serves
+  the shared policy with a `Sitemap:` line. `/sitemap.xml` lists only
+  `https://bingo.keyforge.cards/`. It has no `lastmod`, because the site has
+  no real date for the page content.
 - **`/health` never touches the database.**
 - **The Discord webhook URL is a credential.** It never appears in a log or an
   error.

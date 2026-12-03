@@ -1,18 +1,17 @@
 package server
 
 import (
-	"bytes"
 	"net/http"
 	"net/http/httptest"
-	"os"
+	"strings"
 	"testing"
+
+	"github.com/dmikalova/mklv-ui/robots"
 )
 
 func TestRobots(t *testing.T) {
-	want, err := os.ReadFile("robots.txt")
-	if err != nil {
-		t.Fatal(err)
-	}
+	want := strings.TrimRight(robots.Public, "\n") +
+		"\n\nSitemap: https://bingo.keyforge.cards/sitemap.xml\n"
 
 	_, _, h := newTest(t)
 
@@ -27,7 +26,7 @@ func TestRobots(t *testing.T) {
 		t.Errorf("Content-Type = %q", got)
 	}
 
-	if !bytes.Equal(rec.Body.Bytes(), want) {
-		t.Errorf("body = %q, want robots.txt", rec.Body.String())
+	if got := rec.Body.String(); got != want {
+		t.Errorf("body = %q, want the public policy and the Sitemap line", got)
 	}
 }

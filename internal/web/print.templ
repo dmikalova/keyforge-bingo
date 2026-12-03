@@ -4,8 +4,8 @@ import "strconv"
 
 // PrintPage is the print tab. It opens at once with a spinner, then asks the
 // server for the boards; making a hundred boards takes a few seconds.
-templ PrintPage(count int, layout, base string) {
-	@page("KeyForge Bingo · Print", "Printable KeyForge bingo boards.", base) {
+templ PrintPage(count int, layout, base, canonical string) {
+	@page("KeyForge Bingo · Print", "Printable KeyForge bingo boards.", base, canonical) {
 		<body
 			class={ "print-page", layout }
 			data-signals={ "{count: " + strconv.Itoa(count) + ", layout: " + js(layout) + "}" }

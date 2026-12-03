@@ -11,12 +11,15 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/dmikalova/mklv-ui/robots"
+	"github.com/dmikalova/mklv-ui/sitemap"
 	"github.com/dmikalova/project-standards/web/compress"
 	"github.com/starfederation/datastar-go/datastar"
 
@@ -124,7 +127,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /print", s.printBoards)
 	mux.HandleFunc("GET /calendar", s.calendar)
 	mux.HandleFunc("GET /favicon.svg", favicon)
-	mux.HandleFunc("GET /robots.txt", handleRobots)
+	mux.Handle("GET /robots.txt", robots.Handler(robots.Sitemap(web.Origin+sitemap.Path)))
+
+	maps := sitemap.Handler(sitemap.Static(sitemap.URL{Loc: web.Canonical("/", nil)}))
+	mux.Handle("GET "+sitemap.Path, maps)
+	mux.Handle("GET "+sitemap.PartPattern, maps)
 	mux.HandleFunc("POST /suggest", s.suggestion)
 	mux.Handle("GET /static/", web.StaticHandler())
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
@@ -215,6 +222,7 @@ func (s *Server) serveWeek(w http.ResponseWriter, r *http.Request, n int) {
 			nav,
 			web.CalendarFor(n, nav.Current),
 			baseURL(r),
+			web.Canonical(r.URL.Path, nil),
 		),
 	)
 }
@@ -292,6 +300,7 @@ func (s *Server) randomBoard(w http.ResponseWriter, r *http.Request) {
 			nav,
 			web.CalendarFor(0, current),
 			baseURL(r),
+			web.Canonical(r.URL.Path, nil),
 		),
 	)
 }
@@ -383,7 +392,16 @@ func (s *Server) printPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.render(w, r, web.PrintPage(count, printLayout(r.URL.Query().Get("layout")), baseURL(r)))
+	layout := printLayout(r.URL.Query().Get("layout"))
+
+	// The count and the layout pick the page content, so the canonical link
+	// keeps them.
+	canonical := web.Canonical(r.URL.Path, url.Values{
+		"count":  {strconv.Itoa(count)},
+		"layout": {layout},
+	})
+
+	s.render(w, r, web.PrintPage(count, layout, baseURL(r), canonical))
 }
 
 func printLayout(s string) string {

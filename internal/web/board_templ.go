@@ -14,7 +14,7 @@ import (
 )
 
 // BoardPage is a playable board: a week's board or a random board.
-func BoardPage(v BoardView, nav WeekNav, cal CalendarView, base string) templ.Component {
+func BoardPage(v BoardView, nav WeekNav, cal CalendarView, base, canonical string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -195,7 +195,7 @@ func BoardPage(v BoardView, nav WeekNav, cal CalendarView, base string) templ.Co
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = page(pageTitle(v, nav), "Play this week's KeyForge bingo board, track it on your phone, or make your own.", base).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = page(pageTitle(v, nav), "Play this week's KeyForge bingo board, track it on your phone, or make your own.", base, canonical).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

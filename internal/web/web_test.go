@@ -179,6 +179,7 @@ func TestPagesRender(t *testing.T) {
 		nav,
 		CalendarFor(420, 421),
 		"https://bingo.keyforge.cards",
+		Canonical("/week/420", nil),
 	).Render(context.Background(), &buf); err != nil {
 		t.Fatal(err)
 	}
@@ -199,6 +200,7 @@ func TestPagesRender(t *testing.T) {
 		`class="cal-row selected"`,
 		`href="/favicon.svg"`,
 		`max="100"`,
+		`<link rel="canonical" href="https://bingo.keyforge.cards/week/420">`,
 	} {
 		if !strings.Contains(page, want) {
 			t.Errorf("board page lacks %q", want)
@@ -212,6 +214,7 @@ func TestPagesRender(t *testing.T) {
 		WeekNav{Current: 421},
 		CalendarFor(0, 421),
 		"",
+		"",
 	).Render(context.Background(), &buf); err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +225,7 @@ func TestPagesRender(t *testing.T) {
 
 	buf.Reset()
 
-	if err := PrintPage(7, "portrait", "").Render(context.Background(), &buf); err != nil {
+	if err := PrintPage(7, "portrait", "", "").Render(context.Background(), &buf); err != nil {
 		t.Fatal(err)
 	}
 
@@ -309,7 +312,7 @@ func TestSpotTextIsNotDatastarCode(t *testing.T) {
 	var buf bytes.Buffer
 
 	nav := WeekNav{Week: 420, Current: 421, Start: board.WeekStart(420)}
-	if err := BoardPage(v, nav, CalendarFor(420, 421), "https://bingo.keyforge.cards").
+	if err := BoardPage(v, nav, CalendarFor(420, 421), "https://bingo.keyforge.cards", "").
 		Render(context.Background(), &buf); err != nil {
 		t.Fatal(err)
 	}
