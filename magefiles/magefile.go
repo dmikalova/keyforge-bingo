@@ -43,6 +43,18 @@ func Templ() error {
 	return ci.Fix()
 }
 
+// Theme builds the theme files from theme/themes.json, a copy of the
+// keyforge.cards themes, with mklv-ui. Commit the result.
+func Theme() error {
+	return sh.RunV(
+		"go",
+		"run",
+		"github.com/dmikalova/mklv-ui/cmd/mklv-theme@v0.2.0",
+		"build",
+		"theme/themes.json",
+	)
+}
+
 // templCurrent fails when a .templ file changed without `mage templ`. It
 // generates each file to stdout and compares it with the committed file. The
 // gate's formatters regroup the imports, so the comparison ignores the import

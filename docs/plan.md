@@ -117,7 +117,11 @@ in progress.
 - Gold cell borders.
 - Spot backgrounds at 10% opacity.
 - The key token art for the keys.
-- The page theme uses the purple and orange palette of `keyforge.cards`.
+- The page colors come from the keyforge.cards themes of mklv-ui. The player
+  picks a theme in the header. The choice is shared with the other
+  keyforge.cards sites.
+- The board cells stay paper, ink and gold in every theme. A marked cell uses
+  the primary color of the theme.
 - The rules text is in a "How to play" section that opens and closes.
 - The binary embeds the images as WebP.
 

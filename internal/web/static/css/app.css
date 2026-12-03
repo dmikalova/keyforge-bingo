@@ -4,19 +4,22 @@
   font-display: swap;
 }
 
+/* The theme (theme.css, from mklv-ui) sets the color roles, such as
+   --primary and --surface. This file maps them to the parts of the page.
+   The board cells and the spot sheet stay paper, ink and gold in every
+   theme, like the printed boards. */
 :root {
-  --primary: #f5a623;
-  --primary-dark: #d48806;
-  --surface: #2b1d33;
-  --card: #3d2b47;
-  --on-surface: #f5f5f5;
-  --muted: #bcafc6;
+  --primary-dark: color-mix(in srgb, var(--primary) 80%, black);
+  --card: var(--surface-container-high);
+  --hover: var(--surface-container-highest);
+  --muted: var(--on-surface-variant);
+  --line: var(--outline);
   --gold: #e0b040;
   --paper: #f7f1e3;
   --ink: #2b1d33;
-  --marked: #f5a623;
+  --won: #2e6b3a;
+  --playing: #c99a1a;
   --radius: 10px;
-  color-scheme: dark;
 }
 
 * {
@@ -29,7 +32,8 @@ body {
   background: var(--surface);
   color: var(--on-surface);
   font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+    "Noto Color Emoji First", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, Oxygen, Ubuntu, "Noto Color Emoji", sans-serif;
   line-height: 1.4;
   min-height: 100vh;
   display: flex;
@@ -111,7 +115,7 @@ button {
 .print-toolbar button {
   background: var(--card);
   color: var(--on-surface);
-  border: 1px solid #5a4466;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0.45rem 0.8rem;
 }
@@ -119,7 +123,7 @@ button {
 button.primary {
   background: var(--primary);
   border-color: var(--primary);
-  color: var(--ink);
+  color: var(--on-primary);
   font-weight: 600;
 }
 
@@ -134,6 +138,47 @@ button.link {
   color: var(--primary);
   text-decoration: underline;
   padding: 0;
+}
+
+/* The theme picker: a palette button over an invisible select. theme.js
+   fills the select. */
+.theme-picker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  background: var(--card);
+  color: var(--on-surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.theme-picker:has(select:empty) {
+  display: none;
+}
+
+.theme-picker select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.theme-picker:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Board */
@@ -158,7 +203,7 @@ main {
   place-items: center;
   width: 2.1rem;
   height: 2.1rem;
-  border: 1px solid #5a4466;
+  border: 1px solid var(--line);
   border-radius: 8px;
   color: var(--on-surface);
   font-size: 1.3rem;
@@ -180,7 +225,7 @@ a.button {
 
 a.button.primary {
   background: var(--primary);
-  color: var(--ink);
+  color: var(--on-primary);
 }
 
 a.button.primary:hover {
@@ -199,7 +244,7 @@ a.button.primary:hover {
   padding: 0 0.85rem;
   background: var(--card);
   color: var(--on-surface);
-  border: 1px solid #5a4466;
+  border: 1px solid var(--line);
   border-radius: 8px;
 }
 
@@ -217,7 +262,7 @@ a.button.primary:hover {
   z-index: 20;
   width: min(20rem, calc(100vw - 32px));
   background: var(--card);
-  border: 1px solid #5a4466;
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 0.75rem;
   box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
@@ -234,7 +279,7 @@ a.button.primary:hover {
   flex: 1;
   background: var(--surface);
   color: var(--on-surface);
-  border: 1px solid #5a4466;
+  border: 1px solid var(--line);
   border-radius: 6px;
   padding: 0.2rem;
   font: inherit;
@@ -271,7 +316,7 @@ a.button.primary:hover {
 }
 
 a.cal-row:hover {
-  background: #4d3859;
+  background: var(--hover);
 }
 
 .cal-row.cal-labels {
@@ -299,21 +344,21 @@ a.cal-row:hover {
 
 .cal-row.selected {
   background: var(--primary);
-  color: var(--ink);
+  color: var(--on-primary);
 }
 
 .cal-row.selected .cal-week {
-  color: var(--ink);
+  color: var(--on-primary);
 }
 
 .cal-row.won:not(.selected),
 .swatch.won {
-  background: #2e6b3a;
+  background: var(--won);
 }
 
 .cal-row.playing:not(.selected),
 .swatch.playing {
-  box-shadow: inset 0 0 0 2px #c99a1a;
+  box-shadow: inset 0 0 0 2px var(--playing);
 }
 
 .cal-legend {
@@ -437,8 +482,9 @@ a.cal-row:hover {
 }
 
 .cell.marked {
-  background: var(--marked);
-  border-color: var(--primary-dark);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: var(--primary);
 }
 
 .cell.marked .bg {
@@ -456,7 +502,7 @@ a.cal-row:hover {
   font-size: 18cqi;
   font-weight: 700;
   line-height: 1;
-  color: var(--ink);
+  color: currentColor;
 }
 
 .cell.free {
@@ -673,7 +719,7 @@ a.cal-row:hover {
   width: 100%;
   background: var(--surface);
   color: var(--on-surface);
-  border: 1px solid #5a4466;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0.5rem;
   font: inherit;
@@ -685,7 +731,7 @@ a.cal-row:hover {
 }
 
 .dialog .error {
-  color: #ff8a80;
+  color: var(--error);
 }
 
 /* The honeypot field: hidden from people, filled in by bots. */
@@ -749,7 +795,7 @@ a.cal-row:hover {
 }
 
 .sheets .error {
-  color: #ff8a80;
+  color: var(--error);
   text-align: center;
   padding: 2rem 0;
 }
@@ -882,6 +928,7 @@ a.cal-row:hover {
   .cell,
   .cell.marked {
     background: #fff;
+    color: var(--ink);
     border-color: var(--gold);
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;

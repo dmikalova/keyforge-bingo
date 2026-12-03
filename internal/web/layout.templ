@@ -21,6 +21,8 @@ templ page(title, description, base string) {
 			<meta name="theme-color" content="#2b1d33"/>
 			<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
 			<link rel="preload" href="/static/font/TeutonFett-Regular.woff" as="font" type="font/woff" crossorigin/>
+			<script src={ Asset("js/theme.js") }></script>
+			<link rel="stylesheet" href={ Asset("css/theme.css") }/>
 			<link rel="stylesheet" href={ Asset("css/app.css") }/>
 			<script src={ Asset("js/bingo.js") }></script>
 			<script type="module" src={ Asset("js/datastar.js") }></script>
@@ -66,4 +68,14 @@ templ rules() {
 		<li>Do as much as you can. Interpret the spots liberally!</li>
 		<li>Unofficial and not endorsed by Ghost Galaxy. Send ideas with the Suggest button, or to { "@dmikalova" } on Discord.</li>
 	</ul>
+}
+
+// paletteIcon is the icon of the theme picker.
+templ paletteIcon() {
+	<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"></path>
+		<circle cx="7.5" cy="11" r="1.2"></circle>
+		<circle cx="10.5" cy="7" r="1.2"></circle>
+		<circle cx="15" cy="7.5" r="1.2"></circle>
+	</svg>
 }

@@ -14,6 +14,11 @@ templ BoardPage(v BoardView, nav WeekNav, cal CalendarView, base string) {
 					</form>
 					<button type="button" data-on:click={ dialogOpen("print") }>Print</button>
 					<button type="button" data-on:click={ dialogOpen("suggest") }>Suggest</button>
+					<label class="theme-picker" title="Theme">
+						@paletteIcon()
+						<span class="sr-only">Theme</span>
+						<select data-theme-picker aria-label="Theme"></select>
+					</label>
 				</nav>
 			</header>
 			<main

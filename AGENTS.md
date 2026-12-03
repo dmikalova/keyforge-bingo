@@ -48,6 +48,10 @@ Run `mage ci:fix && mage ci:check` before calling work done. It must print
   bingo's own, such as `cool-moor`, goes in `static/img/bg`.
 - **Commit the generated templ code.** Run `mage templ` after editing a
   `.templ` file.
+- **The themes come from mklv-ui.** `theme/themes.json` is a copy of the
+  keyforge.cards themes. Run `mage theme` after you change it. Commit the
+  generated `theme.css` and `theme.js`. Do not set a page color in `app.css`.
+  Use a theme role, such as `var(--primary)`.
 - **`/health` never touches the database.**
 - **The Discord webhook URL is a credential.** It never appears in a log or an
   error.
