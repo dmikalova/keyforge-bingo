@@ -146,34 +146,25 @@ in progress.
 - A honeypot field and a rate limit per IP address protect the form.
 - There is no admin view. Read the table in Supabase Studio.
 
-## Rollout
+## Shared UI
 
-1. Make the `keyforge-bingo` repository in `infrastructure/github/dmikalova`.
-2. Add the `gcp/apps/keyforge-bingo` stack in infrastructure, without the
-   domain mapping.
-3. Deploy. Validate the board on the `run.app` URL.
-4. In one infrastructure change, remove `bingo` from the `keyforge-cards`
-   subdomains and map `bingo.keyforge.cards` to `keyforge-bingo`.
-5. Remove the bingo site from the `keyforge.cards` app. Add a link to bingo on
-   the apex page.
+The rollout and the cleanup of the first plan are done. The git history has
+them.
 
-## Cleanup
-
-Do the cleanup after the new site is validated.
-
-1. Make the `keyforge-amasser` repository and move `amasser` into it.
-2. Remove `amasser` and `bingo-generator` from `keyforge-scripts`. Keep the
-   other folders.
-3. Keep the `amasser.keyforge.cards` landing page in `keyforge.cards`. Update
-   its links to the new repository.
-4. Update every reference to the old paths in the other repositories:
-   - `infrastructure/github/dmikalova/main.tf`
-   - The `keyforge.cards` README and tests
-   - The diatom config in `dotfiles`
-   - The amasser `manifest.json` and the store listings
+- Move to the shared header from keyforge-ui. Remove the footer. The Ghost
+  Galaxy notice moves to the About dialog.
+- Use the shared date navigation: previous, calendar, next, This week, and
+  Random. This week is always shown, and it is off on the current week.
+  Random already goes to a random week.
+- Use the mklv-ui packages in place of the local copies: `static`, `robots`,
+  `ratelimit` (`NewBucket`), `localday` with `tz.js`, `feedback` with a store
+  for the suggestions, and `icons`. Delete `internal/discord`.
+- Replace the hard-coded paper, ink, and gold colors with theme roles where
+  the screen needs them, so light mode looks right. Keep the print colors.
+- Make the link preview image with the shared preview generator.
 
 ## Later
 
-- Accounts and synced progress, through the login service.
-- An admin view for suggestions.
+- Accounts and synced progress, through the Go login service.
+- An `/admin` page for suggestions, with the shared admin layout.
 - A Discord bot, if one is made. Only the sender changes.
