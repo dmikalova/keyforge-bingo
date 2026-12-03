@@ -63,7 +63,8 @@
     cell.classList.add("fitted");
     cell.classList.remove("tight");
     const style = getComputedStyle(cell);
-    const height = cell.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    const height =
+      cell.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
     if (height <= 0) {
       return;
     }
@@ -111,7 +112,11 @@
   const tz = globalThis.mklvTZ;
   const served = Number(document.getElementById("board")?.dataset.week || 0);
   if (
-    tz && tz.changed && location.pathname === "/" && !location.search && served &&
+    tz &&
+    tz.changed &&
+    location.pathname === "/" &&
+    !location.search &&
+    served &&
     served !== weekOf(tz.localDay())
   ) {
     tz.reloadOnce("bingo-tz-reload");
@@ -154,10 +159,13 @@
     printWhenLoaded() {
       const pending = [...document.images].filter((img) => !img.complete);
       Promise.all(
-        pending.map((img) => new Promise((done) => {
-          img.addEventListener("load", done, { once: true });
-          img.addEventListener("error", done, { once: true });
-        })),
+        pending.map(
+          (img) =>
+            new Promise((done) => {
+              img.addEventListener("load", done, { once: true });
+              img.addEventListener("error", done, { once: true });
+            }),
+        ),
       )
         // The boards arrive after page load, so they are sized here.
         .then(fit)
