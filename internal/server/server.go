@@ -310,25 +310,26 @@ func (s *Server) calendar(w http.ResponseWriter, r *http.Request) {
 	s.patch(datastar.NewSSE(w, r), web.Calendar(cal))
 }
 
+// newRandom sends the player to the board of a random week, from the first
+// week to the player's week.
 func (s *Server) newRandom(w http.ResponseWriter, r *http.Request) {
 	if !s.random.allow(clientIP(r), 1, s.now()) {
 		http.Error(
 			w,
-			"Too many new boards. Wait a minute and try again.",
+			"Too many random boards. Wait a minute and try again.",
 			http.StatusTooManyRequests,
 		)
 
 		return
 	}
 
-	boards, err := s.makeRandoms(r.Context(), 1)
-	if err != nil {
-		s.fail(w, "make a random board", err)
+	http.Redirect(w, r, web.WeekURL(randomWeek(s.currentWeek(r))), http.StatusSeeOther)
+}
 
-		return
-	}
-
-	http.Redirect(w, r, web.BoardURL(boards[0]), http.StatusSeeOther)
+// randomWeek picks a week from week 1, the first week with a board, to
+// current, the player's week. Each week has the same chance.
+func randomWeek(current int) int {
+	return 1 + newRNG().IntN(max(current, 1))
 }
 
 // makeRandoms lays out and stores n new random boards in one batch. If an ID

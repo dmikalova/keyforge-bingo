@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/dmikalova/keyforge-bingo/internal/board"
 	"github.com/dmikalova/keyforge-bingo/internal/discord"
+	"github.com/dmikalova/keyforge-bingo/internal/spots"
 	"github.com/dmikalova/keyforge-bingo/internal/store"
 )
 
@@ -225,16 +227,75 @@ func TestWeekOfDate(t *testing.T) {
 	}
 }
 
-func TestRandomBoards(t *testing.T) {
+// TestRandomWeek checks that "Random board" goes to the board of a week from
+// week 1 to the player's week, and stores no new random board.
+func TestRandomWeek(t *testing.T) {
 	fs, _, h := newTest(t)
-	fs.taken = 1
+	current := board.WeekOf(now)
 
-	rec := do(h, http.MethodPost, "/random", nil)
-	if rec.Code != http.StatusSeeOther || !strings.HasPrefix(rec.Header().Get("Location"), "/b/") {
-		t.Fatalf("POST /random = %d to %q", rec.Code, rec.Header().Get("Location"))
+	for i := range randomBurst {
+		rec := do(h, http.MethodPost, "/random", nil)
+		loc := rec.Header().Get("Location")
+
+		n, err := strconv.Atoi(strings.TrimPrefix(loc, "/week/"))
+		if rec.Code != http.StatusSeeOther || err != nil || n < 1 || n > current {
+			t.Fatalf(
+				"POST /random %d = %d to %q, want a week from 1 to %d",
+				i,
+				rec.Code,
+				loc,
+				current,
+			)
+		}
+
+		if rec := do(h, http.MethodGet, loc, nil); rec.Code != http.StatusOK {
+			t.Errorf("GET %s = %d", loc, rec.Code)
+		}
 	}
 
-	loc := rec.Header().Get("Location")
+	for id, b := range fs.boards {
+		if b.Week == 0 {
+			t.Errorf("POST /random stored the random board %s", id)
+		}
+	}
+}
+
+func TestRandomWeekRange(t *testing.T) {
+	seen := map[int]bool{}
+
+	for range 2000 {
+		n := randomWeek(4)
+		if n < 1 || n > 4 {
+			t.Fatalf("randomWeek(4) = %d", n)
+		}
+
+		seen[n] = true
+	}
+
+	if len(seen) != 4 {
+		t.Errorf("randomWeek(4) gave only %v", seen)
+	}
+
+	// Before week 1 there is no board, so week 1 is the only choice.
+	for _, current := range []int{-1, 0, 1} {
+		if n := randomWeek(current); n != 1 {
+			t.Errorf("randomWeek(%d) = %d, want 1", current, n)
+		}
+	}
+}
+
+func TestRandomBoardPage(t *testing.T) {
+	fs, _, h := newTest(t)
+
+	l, err := board.Generate(newRNG(), spots.Active())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	id := board.NewID()
+	fs.boards[id] = board.Board{ID: id, Layout: l}
+	loc := "/b/" + id
+
 	if rec := do(h, http.MethodGet, loc, nil); rec.Code != http.StatusOK ||
 		!bytes.Contains(rec.Body.Bytes(), []byte("Random board")) {
 		t.Errorf("GET %s = %d", loc, rec.Code)
@@ -248,21 +309,39 @@ func TestRandomBoards(t *testing.T) {
 
 	fs.fail = errors.New("down")
 
-	if rec := do(h, http.MethodPost, "/random", nil); rec.Code != http.StatusInternalServerError {
-		t.Errorf("POST /random with a broken store = %d", rec.Code)
-	}
-
 	if rec := do(h, http.MethodGet, loc, nil); rec.Code != http.StatusInternalServerError {
 		t.Errorf("GET %s with a broken store = %d", loc, rec.Code)
 	}
 }
 
+// TestRandomIDsRunOut checks the ID retry of the printed boards, which are
+// the only new random boards.
 func TestRandomIDsRunOut(t *testing.T) {
 	fs, _, h := newTest(t)
+	fs.taken = idAttempts - 1
+
+	if out := printBoards(
+		h,
+		`{"count":1}`,
+		"198.51.100.7",
+	); !strings.Contains(
+		out,
+		`class="print-board"`,
+	) {
+		t.Errorf("print after %d taken IDs: %.300s", idAttempts-1, out)
+	}
+
 	fs.taken = idAttempts
 
-	if rec := do(h, http.MethodPost, "/random", nil); rec.Code != http.StatusInternalServerError {
-		t.Errorf("POST /random with every ID taken = %d", rec.Code)
+	if out := printBoards(
+		h,
+		`{"count":1}`,
+		"198.51.100.8",
+	); !strings.Contains(
+		out,
+		"Something went wrong",
+	) {
+		t.Errorf("print with every ID taken: %.300s", out)
 	}
 }
 

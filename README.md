@@ -15,8 +15,8 @@ in [docs/plan.md](docs/plan.md).
    lays out the week's board and stores it in Postgres.
 2. Every week back to the week of 2018-11-15 has a board. A past week gets its
    board the first time someone opens it.
-3. "Random board" stores a new board under a short ID, so the URL can be
-   shared.
+3. "Random board" opens the board of a random week, from the week of
+   2018-11-15 to the current week.
 4. The browser keeps the marked spots in `localStorage`. Each complete row,
    column or diagonal forges a key. Three keys unlock the Vault.
 5. "Print" makes up to 100 new random boards, two to a landscape page or one to a
@@ -34,8 +34,8 @@ change to the spot data does not change it.
 | `GET /week/{n}`    | Week `n`'s board                                |
 | `GET /week?date=`  | Redirect to the week of a date                  |
 | `GET /calendar`    | One month of the week picker (Datastar SSE)     |
-| `GET /b/{id}`      | A random board                                  |
-| `POST /random`     | Make a random board, then redirect to it        |
+| `GET /b/{id}`      | A random board, from a printed QR code          |
+| `POST /random`     | Redirect to the board of a random week          |
 | `GET /print`       | The print tab: a spinner until the boards load  |
 | `POST /print`      | Make the boards to print (Datastar SSE)         |
 | `POST /suggest`    | Store a suggestion (Datastar SSE)               |
