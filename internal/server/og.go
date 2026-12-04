@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	kfui "github.com/dmikalova/keyforge-ui"
@@ -34,6 +35,9 @@ const (
 type weekPreviews struct {
 	images kfpreview.Images
 	cache  *preview.Cache
+
+	mu   sync.Mutex
+	last tileLayer
 }
 
 func newWeekPreviews(images kfpreview.Images) *weekPreviews {
@@ -54,29 +58,37 @@ func cells(b board.Board) []kfpreview.BoardCell {
 	for i, id := range b.Layout.Spots {
 		if s, ok := spots.ByID(id); ok {
 			out[i].Text = s.Text
+			out[i].Free = s.Category == ""
 		}
 	}
 
 	return kfpreview.OneAway(out, board.Size, uint64(b.Week))
 }
 
+// spec returns the spec of the preview of a week: the board of the week as
+// the page shows it, one spot away from a bingo.
+func (p *weekPreviews) spec(ctx context.Context, b board.Board) (preview.Spec, error) {
+	app, _ := kfui.AppByID(kfui.Bingo)
+	look := kfpreview.Looks[kfui.Bingo]
+	look.Title = "Week " + strconv.Itoa(b.Week)
+	look.Subtitle = web.WeekNav{Week: b.Week, Start: board.WeekStart(b.Week)}.Dates() +
+		". " + b.Layout.Title() + "."
+
+	st, err := kfpreview.PageBoardStyle()
+	if err != nil {
+		return preview.Spec{}, err
+	}
+
+	marked := cells(b)
+	look.Draw = func([]image.Image) preview.Art { return kfpreview.Board(marked, board.Size, st) }
+
+	return kfpreview.Spec(ctx, app, look, p.images)
+}
+
 // draw returns the JPEG of week n's board.
 func (p *weekPreviews) draw(ctx context.Context, b board.Board) ([]byte, bool, error) {
 	return p.cache.Get(strconv.Itoa(b.Week), func() ([]byte, bool, error) {
-		app, _ := kfui.AppByID(kfui.Bingo)
-		look := kfpreview.Looks[kfui.Bingo]
-		start := board.WeekStart(b.Week)
-		look.Title = "Week " + strconv.Itoa(b.Week)
-		look.Subtitle = web.WeekNav{
-			Week:  b.Week,
-			Start: start,
-		}.Dates() + ". " + b.Layout.Title() + "."
-		marked := cells(b)
-		look.Draw = func(imgs []image.Image) preview.Art {
-			return kfpreview.Board(marked, board.Size, imgs[0])
-		}
-
-		spec, err := kfpreview.Spec(ctx, app, look, p.images)
+		spec, err := p.spec(ctx, b)
 		if err != nil {
 			return nil, false, err
 		}
@@ -140,4 +152,78 @@ func (s *Server) ogFallback(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "image/jpeg")
 	w.Header().Set("Cache-Control", cacheShort)
 	_, _ = w.Write(b)
+}
+
+// cacheTile is the header of the live tile: it is the board of the current
+// week, so the landing page shows the new board within the hour.
+const cacheTile = "public, max-age=3600"
+
+// tile returns the tile layer of week b: the picture and its mask. It keeps
+// the layer of the last week that it drew.
+func (p *weekPreviews) tile(ctx context.Context, b board.Board) (jpg, mask []byte, err error) {
+	p.mu.Lock()
+	t := p.last
+	p.mu.Unlock()
+
+	if t.week == b.Week && t.jpg != nil {
+		return t.jpg, t.mask, nil
+	}
+
+	spec, err := p.spec(ctx, b)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	jpg, mask, err = kfpreview.TileLayer(spec)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	p.mu.Lock()
+	p.last = tileLayer{week: b.Week, jpg: jpg, mask: mask}
+	p.mu.Unlock()
+
+	return jpg, mask, nil
+}
+
+// tileLayer is the tile picture and mask of a week.
+type tileLayer struct {
+	week      int
+	jpg, mask []byte
+}
+
+// handleTile serves the live tile of the landing page: the board of the
+// current week, /og/tile.jpg, and its mask, /og/tile.png. The landing page
+// is on another host and uses the mask in CSS, so the answer allows any
+// origin.
+func (s *Server) handleTile(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), ogTimeout)
+	defer cancel()
+
+	var jpg, mask []byte
+
+	b, err := s.weekBoard(ctx, board.WeekOf(s.now().UTC()))
+	if err == nil {
+		jpg, mask, err = s.og.tile(ctx, b)
+	}
+
+	if err != nil {
+		s.log.Warn("draw the live tile", "error", err)
+		http.Error(w, "no tile", http.StatusServiceUnavailable)
+
+		return
+	}
+
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Cache-Control", cacheTile)
+
+	if strings.HasSuffix(r.URL.Path, ".png") {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(mask)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	_, _ = w.Write(jpg)
 }

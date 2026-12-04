@@ -760,3 +760,18 @@ func TestWeekPreview(t *testing.T) {
 		}
 	}
 }
+
+// TestLiveTile checks the live tile of the landing page: the picture and
+// its mask of the current board, with CORS for the mask.
+func TestLiveTile(t *testing.T) {
+	_, _, h := newTest(t)
+
+	for path, typ := range map[string]string{"/og/tile.jpg": "image/jpeg", "/og/tile.png": "image/png"} {
+		rec := do(h, http.MethodGet, path, nil)
+		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != typ ||
+			rec.Header().Get("Access-Control-Allow-Origin") != "*" || rec.Body.Len() < 100 {
+			t.Errorf("%s: %d %s %q %d bytes", path, rec.Code, rec.Header().Get("Content-Type"),
+				rec.Header().Get("Access-Control-Allow-Origin"), rec.Body.Len())
+		}
+	}
+}

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	kfui "github.com/dmikalova/keyforge-ui"
 	kfpreview "github.com/dmikalova/keyforge-ui/preview"
 	"github.com/dmikalova/mklv-ui/feedback"
 	"github.com/dmikalova/mklv-ui/httpx"
@@ -152,6 +153,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/feedback", s.feedback)
 	mux.Handle("GET /favicon.svg", web.FaviconHandler())
 	mux.Handle("GET /og.jpg", web.OGHandler())
+	mux.HandleFunc("GET "+kfui.LiveTilePath, s.handleTile)
+	mux.HandleFunc("GET "+kfui.LiveMaskPath, s.handleTile)
 	mux.HandleFunc("GET /og/w/{file}", s.handleOGWeek)
 	mux.Handle("GET /robots.txt", robots.Handler(robots.Sitemap(web.Origin+sitemap.Path)))
 
