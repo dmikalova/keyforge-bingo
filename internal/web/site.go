@@ -92,8 +92,9 @@ func StaticHandler() http.Handler { return Site.Files.Handler() }
 // FaviconHandler serves the favicon of the default theme at /favicon.svg.
 func FaviconHandler() http.Handler { return Site.Files.File(Site.Theme.DefaultFavicon()) }
 
-// OGHandler serves the link preview image at /og.jpg.
-func OGHandler() http.Handler { return Site.Files.File("img/og.jpg") }
+// OGHandler serves the link preview image of keyforge-ui at the old URL
+// /og.jpg.
+func OGHandler() http.Handler { return Site.Files.File(bingoApp.PreviewFile()) }
 
 // NotFoundHandler serves the 404 page in the page shell.
 func NotFoundHandler() http.Handler { return layout.NotFoundHandler(Site) }

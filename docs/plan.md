@@ -155,8 +155,6 @@ show it as won or in progress.
 
 The move to the shared page frame is done. The git history has it.
 
-- Make the link preview image with the shared preview generator.
-
 ## Later
 
 - Accounts and synced progress, through the Go login service.

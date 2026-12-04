@@ -5,14 +5,16 @@ import (
 	"strconv"
 
 	"github.com/a-h/templ"
+	kfui "github.com/dmikalova/keyforge-ui"
 	"github.com/dmikalova/mklv-ui/layout"
 )
 
-// ogImage is the link preview of every page.
-var ogImage = layout.OG{
-	Image:    Origin + "/og.jpg",
-	ImageAlt: "KeyForge Bingo: a 6 by 6 board of KeyForge bingo spots with key tokens",
-}
+// ogImage is the link preview of every page: the Bingo preview of
+// keyforge-ui, at its versioned URL.
+var ogImage = bingoApp.OG()
+
+// bingoApp is the Bingo app of the keyforge-ui registry.
+var bingoApp, _ = kfui.AppByID(kfui.Bingo)
 
 // boardFrame returns the part of the page shell that a board page gives:
 // the title, the description, the canonical path, the link preview, the week
