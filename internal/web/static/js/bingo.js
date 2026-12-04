@@ -227,7 +227,7 @@
     // Datastar runs some data-* attributes, such as data-text, as code.
     cell(i) {
       const d = document.getElementById("c" + i)?.dataset ?? {};
-      return { text: d.spotText, difficulty: d.spotDifficulty, bg: d.spotBg };
+      return { text: d.spotText, difficulty: d.spotDifficulty, bg: d.spotBg, peek: d.mkPeek };
     },
   };
 

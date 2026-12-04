@@ -65,6 +65,7 @@ templ grid(v BoardView, interactive bool) {
 					data-class:marked={ markedExpr(c.Index) }
 					data-on:click={ cellClickExpr(c.Index) }
 					data-on:contextmenu__prevent={ openSheetExpr(c.Index) }
+					{ c.peekAttrs()... }
 				>
 					@cellBody(c, true)
 				</button>
@@ -121,6 +122,7 @@ templ sheet() {
 			<p class="sheet-text" data-text={ sheetTextExpr }></p>
 			<div class="sheet-actions">
 				<button type="button" data-on:click={ sheetClose }>Close</button>
+				<button type="button" style="display: none" data-show={ sheetHasCard } data-on:click={ sheetCardExpr }>Card</button>
 				<button
 					type="button"
 					class="primary"

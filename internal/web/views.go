@@ -3,8 +3,11 @@ package web
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/a-h/templ"
+	kfui "github.com/dmikalova/keyforge-ui"
 	"github.com/dmikalova/mklv-ui/layout"
 
 	"github.com/dmikalova/keyforge-bingo/internal/board"
@@ -28,6 +31,24 @@ type Cell struct {
 	// Size is the text size class: "l" for short text, "m", or "s" for long
 	// text.
 	Size string
+	// Peek is the URL of the card view of the card that a named card spot
+	// names, from the gallery, or empty.
+	Peek string
+}
+
+// PeekSections are the sections of the card view of a named card spot: the
+// image, the name, the line and the gallery link.
+const PeekSections = kfui.Compact
+
+// peekAttrs are the attributes of a cell that names a card: a hover shows
+// the card. A tap marks the cell, so the touch gesture is off, and the spot
+// sheet has a Card button.
+func (c Cell) peekAttrs() templ.Attributes {
+	if c.Peek == "" {
+		return nil
+	}
+
+	return templ.Attributes{"data-mk-peek": c.Peek, "data-mk-peek-touch": "none"}
 }
 
 // Free reports whether the cell is a free spot, which starts marked.
@@ -154,6 +175,10 @@ func NewBoardView(b board.Board) BoardView {
 		}
 
 		c := Cell{Index: i, Text: s.Text, Difficulty: s.Difficulty, Size: textSize(s.Text)}
+		if name, ok := strings.CutPrefix(s.Key, "card:"); ok {
+			c.Peek = kfui.PeekURL(name, PeekSections)
+		}
+
 		if s.Background != "" {
 			c.Background, _ = BackgroundURL(s.Background)
 		}
@@ -232,6 +257,10 @@ const (
 	sheetMarkExpr = "$_marks = bingo.toggle($_marks, $_initial, $_sheet); $_sheet = -1"
 	sheetLabel    = "$_sheet >= 0 && $_marks[$_sheet] === '1' ? 'Unmark' : 'Mark'"
 	sheetClose    = "$_sheet = -1"
+	// sheetHasCard shows the Card button of a named card spot, and
+	// sheetCardExpr opens the card view (peek.js of mklv-ui).
+	sheetHasCard  = "$_sheet >= 0 && !!bingo.cell($_sheet).peek"
+	sheetCardExpr = "globalThis.mklvPeek?.open(bingo.cell($_sheet).peek)"
 	keysTextExpr  = "$_lines === 1 ? '1 key forged' : $_lines + ' keys forged'"
 	vaultClose    = "$_vault = false"
 	resetExpr     = "confirm('Clear every mark on this board?') && ($_marks = $_initial, $_celebrated = false)"
