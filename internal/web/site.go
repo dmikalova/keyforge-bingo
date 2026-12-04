@@ -66,7 +66,6 @@ var Site = func() *layout.Site {
 		Shortcuts: []layout.Shortcut{
 			{Keys: "← →", Text: "Go to the previous or the next week"},
 		},
-		Fonts:  []layout.Font{{Name: "font/TeutonFett-Regular.woff", Type: "font/woff"}},
 		Styles: []string{"css/app.css"},
 		// bingo.js sets the status hook of the calendar, so it comes first.
 		Scripts:  []string{"js/bingo.js", assets.Calendar},

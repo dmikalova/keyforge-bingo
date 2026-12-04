@@ -1,9 +1,3 @@
-@font-face {
-  font-family: "TeutonFett";
-  src: url("../font/TeutonFett-Regular.woff") format("woff");
-  font-display: swap;
-}
-
 /* The page frame of mklv-ui (ui.css) and the theme set the color roles,
    such as --primary and --surface. This file uses the roles only. The
    paper, ink and gold of the old printed boards are for print only. */
@@ -89,7 +83,7 @@ main#board {
   column-gap: 0.6rem;
   row-gap: 0.1rem;
   margin: 0 0 0.75rem;
-  font-family: "TeutonFett", serif;
+  font-family: var(--mk-font-heading);
   font-weight: normal;
   font-size: clamp(1.1rem, 4.5vw, 1.75rem);
   line-height: 1.1;
@@ -130,7 +124,7 @@ main#board {
   color: var(--on-surface);
   border: 2px solid var(--outline-variant);
   border-radius: 4px;
-  font-family: "TeutonFett", serif;
+  font-family: var(--mk-font-heading);
   text-align: center;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
@@ -365,7 +359,7 @@ main#board {
 .sheet-text {
   position: relative;
   margin: 0.5rem 0 1.25rem;
-  font-family: "TeutonFett", serif;
+  font-family: var(--mk-font-heading);
   font-size: 1.6rem;
   line-height: 1.15;
 }
@@ -400,7 +394,7 @@ main#board {
 
 .vault-title {
   color: var(--primary);
-  font-family: "TeutonFett", serif;
+  font-family: var(--mk-font-heading);
   font-size: 2rem;
 }
 
