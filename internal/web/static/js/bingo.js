@@ -50,50 +50,73 @@
   const minFit = 6;
   const maxFit = 25;
 
-  // fitCell sets the largest text size at which every word of the cell fits
-  // whole: no word breaks across lines and the text fits the cell's height.
-  // Text width scales with the size, so a size found at one cell width holds
-  // at any width, print included.
-  const fitCell = (cell) => {
-    const span = cell.querySelector("span");
-    if (!span) {
-      return;
-    }
+  // fitCells sets in each cell the largest text size at which every word
+  // fits whole: no word breaks across lines and the text fits the cell's
+  // height. Text width scales with the size, so a size found at one cell
+  // width holds at any width, print included.
+  //
+  // The cells have a fixed size (aspect-ratio and overflow: hidden), so the
+  // text of one cell does not change another cell. Each step of the search
+  // sets the size of every cell, then reads every cell. So the browser does
+  // one layout for each step, not one for each cell and step.
+  const fitCells = (cells) => {
     // The fitted class changes the padding, so it goes on before measuring.
-    cell.classList.add("fitted");
-    cell.classList.remove("tight");
-    const style = getComputedStyle(cell);
-    const height =
-      cell.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-    if (height <= 0) {
-      return;
-    }
-    const fits = (size) => {
-      span.style.fontSize = size + "cqi";
-      return span.scrollWidth <= span.clientWidth + 0.5 && span.offsetHeight <= height + 0.5;
-    };
-    if (!fits(minFit)) {
-      // A word too long for the cell even at the smallest size may break.
-      cell.classList.add("tight");
-      span.style.fontSize = minFit + "cqi";
-      return;
-    }
-    let lo = minFit;
-    let hi = maxFit;
-    while (hi - lo > 0.25) {
-      const mid = (lo + hi) / 2;
-      if (fits(mid)) {
-        lo = mid;
-      } else {
-        hi = mid;
+    const items = [];
+    for (const cell of cells) {
+      const span = cell.querySelector("span");
+      if (!span) {
+        continue;
       }
+      cell.classList.add("fitted");
+      cell.classList.remove("tight");
+      items.push({ cell, span, height: 0, lo: minFit, hi: maxFit });
     }
-    span.style.fontSize = lo.toFixed(2) + "cqi";
+    for (const it of items) {
+      const style = getComputedStyle(it.cell);
+      it.height =
+        it.cell.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    }
+    // fits sets the size of each item, then tells which items fit.
+    const fits = (list, size) => {
+      for (const it of list) {
+        it.span.style.fontSize = size(it) + "cqi";
+      }
+      return list.map(
+        (it) =>
+          it.span.scrollWidth <= it.span.clientWidth + 0.5 &&
+          it.span.offsetHeight <= it.height + 0.5,
+      );
+    };
+    const live = items.filter((it) => it.height > 0);
+    const atMin = fits(live, () => minFit);
+    // A word too long for the cell even at the smallest size may break. Its
+    // size stays at minFit.
+    const search = live.filter((it, i) => {
+      if (!atMin[i]) {
+        it.cell.classList.add("tight");
+      }
+      return atMin[i];
+    });
+    // Every range starts the same and halves at each step, so all the
+    // searches end together.
+    while (search.length > 0 && search[0].hi - search[0].lo > 0.25) {
+      const ok = fits(search, (it) => (it.lo + it.hi) / 2);
+      search.forEach((it, i) => {
+        const mid = (it.lo + it.hi) / 2;
+        if (ok[i]) {
+          it.lo = mid;
+        } else {
+          it.hi = mid;
+        }
+      });
+    }
+    for (const it of search) {
+      it.span.style.fontSize = it.lo.toFixed(2) + "cqi";
+    }
   };
 
   // fit sizes the text of every cell once the board font has loaded.
-  const fit = () =>
-    document.fonts.ready.then(() => document.querySelectorAll(".cell").forEach(fitCell));
+  const fit = () => document.fonts.ready.then(() => fitCells(document.querySelectorAll(".cell")));
 
   document.addEventListener("DOMContentLoaded", fit);
 

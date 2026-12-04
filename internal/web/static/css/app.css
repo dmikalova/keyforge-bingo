@@ -220,9 +220,11 @@ main#board {
   gap: 0.5rem;
 }
 
+/* The key tokens are 73 px images. At 48 px they stay sharp at a device
+   pixel ratio of 1.5. */
 .key {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
 }
 
 .key img {
