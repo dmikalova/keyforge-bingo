@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"image"
 	"io"
 	"log/slog"
 	"net/http"
@@ -141,6 +142,9 @@ func newTestAt(t *testing.T, at time.Time) (*fakeStore, *fakeSender, http.Handle
 		Discord: sender,
 		Logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Now:     func() time.Time { return at },
+		PreviewImages: func(context.Context, string) (image.Image, error) {
+			return image.NewRGBA(image.Rect(0, 0, 40, 40)), nil
+		},
 	})
 
 	return fs, sender, s.Handler()
@@ -722,5 +726,37 @@ func TestFrameRoutes(t *testing.T) {
 			[]byte(`aria-label="QR code for https://bingo.keyforge.cards/week/420"`),
 		) {
 		t.Error("the board page names the request host")
+	}
+}
+
+// TestWeekPreview checks the preview of a week: a JPEG with a long cache,
+// and a 404 for a later week or a bad path.
+func TestWeekPreview(t *testing.T) {
+	_, _, h := newTest(t)
+	week := board.WeekOf(now)
+
+	for path, code := range map[string]int{
+		"/og/w/1.jpg":                          http.StatusOK,
+		"/og/w/" + strconv.Itoa(week) + ".jpg": http.StatusOK,
+		"/og/w/0.jpg":                          http.StatusNotFound,
+		"/og/w/99999.jpg":                      http.StatusNotFound,
+		"/og/w/1.png":                          http.StatusNotFound,
+	} {
+		rec := do(h, http.MethodGet, path, nil)
+		if rec.Code != code {
+			t.Errorf("%s: %d, want %d", path, rec.Code, code)
+
+			continue
+		}
+
+		if code == http.StatusOK && (rec.Header().Get("Content-Type") != "image/jpeg" ||
+			!strings.Contains(rec.Header().Get("Cache-Control"), "immutable")) {
+			t.Errorf(
+				"%s: %s %s",
+				path,
+				rec.Header().Get("Content-Type"),
+				rec.Header().Get("Cache-Control"),
+			)
+		}
 	}
 }

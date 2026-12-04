@@ -30,6 +30,11 @@ func boardFrame(v BoardView, nav WeekNav, path string) layout.Page {
 		Feedback:    templ.Attributes{"data-board": v.ID},
 	}
 
+	// A week page points at the preview of its board.
+	if nav.Week > 0 {
+		p.OG = weekOG(nav.Week)
+	}
+
 	switch {
 	case nav.Week == 0:
 		p.FullTitle = v.Title + " · KeyForge Bingo"
@@ -75,4 +80,15 @@ func printAction() layout.Action {
 		Icon:   printIcon(),
 		Attrs:  templ.Attributes{"data-mk-open": "print"},
 	}
+}
+
+// weekOG is the link preview of week n: its board one spot away from a
+// bingo (/og/w/<n>.jpg), with the size and the type of the site preview.
+func weekOG(n int) layout.OG {
+	o := ogImage
+	o.Image = Origin + "/og/w/" + strconv.Itoa(n) + ".jpg"
+	o.ImageAlt = "The KeyForge bingo board of week " + strconv.Itoa(n) +
+		", with key tokens one spot away from a bingo"
+
+	return o
 }

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	kfpreview "github.com/dmikalova/keyforge-ui/preview"
 	"github.com/dmikalova/mklv-ui/feedback"
 	"github.com/dmikalova/mklv-ui/httpx"
 	"github.com/dmikalova/mklv-ui/layout"
@@ -50,6 +51,9 @@ type Options struct {
 	Logger  *slog.Logger
 	// Now is the clock. Nil means time.Now.
 	Now func() time.Time
+	// PreviewImages loads the images of the week previews. Nil gets them
+	// from the public bucket; tests set it.
+	PreviewImages kfpreview.Images
 }
 
 // Limits on what one client can make. Each instance counts on its own.
@@ -84,6 +88,9 @@ type Server struct {
 	// weeks caches stored week boards. A stored board never changes.
 	mu    sync.RWMutex
 	weeks map[int]board.Board
+
+	// og draws the link preview of each week.
+	og *weekPreviews
 }
 
 // New returns a Server.
@@ -95,6 +102,7 @@ func New(o Options) *Server {
 		random: ratelimit.NewBucket(randomEvery, randomBurst),
 		print:  ratelimit.NewBucket(randomEvery, printBurst),
 		weeks:  map[int]board.Board{},
+		og:     newWeekPreviews(o.PreviewImages),
 	}
 
 	if s.now == nil {
@@ -144,6 +152,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/feedback", s.feedback)
 	mux.Handle("GET /favicon.svg", web.FaviconHandler())
 	mux.Handle("GET /og.jpg", web.OGHandler())
+	mux.HandleFunc("GET /og/w/{file}", s.handleOGWeek)
 	mux.Handle("GET /robots.txt", robots.Handler(robots.Sitemap(web.Origin+sitemap.Path)))
 
 	maps := sitemap.Handler(sitemap.Static(sitemap.URL{Loc: web.Origin + "/"}))
