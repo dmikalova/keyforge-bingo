@@ -1,7 +1,9 @@
 # keyforge-bingo
 
-Conventions for this repository. The plan is in `docs/plan.md` and the
-vocabulary in `CONTEXT.md`.
+Conventions for this repository. The vocabulary is in `CONTEXT.md`. The
+README describes the board rules, the page, print and the suggestions. The
+open work is in Notion, on the "Projects / KeyForge" page. Record new open
+work there, not in a file in this repository.
 
 ## Validation
 

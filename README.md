@@ -4,8 +4,9 @@ KeyForge Bingo at [bingo.keyforge.cards](https://bingo.keyforge.cards): a
 weekly bingo board that players play and track on their phone.
 
 This site replaces the ImageMagick generator in
-[keyforge-scripts](https://github.com/dmikalova/keyforge-scripts). The plan is
-in [docs/plan.md](docs/plan.md).
+[keyforge-scripts](https://github.com/dmikalova/keyforge-scripts). The
+vocabulary is in [CONTEXT.md](CONTEXT.md). The open work is in Notion, on the
+"Projects / KeyForge" page.
 
 ## How it works
 
@@ -26,6 +27,71 @@ in [docs/plan.md](docs/plan.md).
 
 A stored board keeps its spot IDs, title, logo and key colors, so a later
 change to the spot data does not change it.
+
+## Board rules
+
+`internal/board` lays out a board. The rules are the same as in the old
+generator, except for the pick of a spot.
+
+- The board is 6x6.
+- Each row has 2 easy, 2 medium, 1 hard and 1 free spot.
+- The free spot of row `n` goes in column `n`. Then the rows are shuffled.
+- One board in 12 has an impossible row: the hard spot of one row becomes an
+  impossible spot.
+- To pick a spot of a difficulty, the generator picks a category at random
+  first, then a spot of that category. Thus a category with many spots (the
+  house matchups) gets the same share as a category with few spots. The old
+  generator picked from all spots, so a house matchup was on every board.
+- When the generator takes a spot, the other spots of its category leave the
+  pool for that board.
+- Each board has a random title ("The {prefix} {suffix}", from
+  `internal/spots/titles.go`), a random KeyForge logo and a random order of
+  the 3 key colors.
+- Random boards use the same rules as weekly boards. There is no difficulty
+  option.
+- Spots have no release date. A past week can show a spot from a later set.
+  This is accepted.
+
+## The page
+
+- The 6x6 grid fills the width of the screen, up to 720px. The cell text
+  scales with container query units.
+- On a phone (640px wide or less), a tap opens a bottom sheet with the full
+  text, the background and a Mark button. On a larger screen, a tap marks the
+  cell, and a long press or a right click opens the sheet.
+- A board has 14 lines: 6 rows, 6 columns and 2 diagonals. The page finds
+  complete lines itself. There is no manual forge.
+- The page always shows 3 key slots. Each complete line forges the next key,
+  from left to right, in the key color order of the board. At 3 keys, the page
+  shows "Vault unlocked!" one time. After 3 keys, each new line adds a key, and
+  the colors continue in the same order.
+- The calendar of the date controls shows each played week as won or in
+  progress (`mklvCalendar.status` in `bingo.js`).
+- The How to play text is in the Help dialog.
+
+## Print
+
+- The print dialog asks for the number of boards (1 to 100) and the
+  orientation. Landscape is the default and prints 2 boards on each page.
+  Portrait prints 1 board on each page.
+- The print tab shows a spinner until the boards are ready, then prints.
+- Each printed board is a new random board, so it has a URL. Its footer has 3
+  unforged key slots, the rules of the old printed boards and a QR code that
+  links to the URL.
+- The board page also has print CSS: it prints 2 blank copies of its board.
+- The rate limit for each IP address of random boards also covers print. A
+  print run can use its full count in one request.
+
+## Suggestions
+
+- The Feedback dialog sends each suggestion with the board ID. The mklv-ui
+  `feedback` package stores it in the `keyforge_bingo.suggestions` table.
+- After the insert, the app sends the suggestion to a Discord channel
+  webhook. If the send fails, the app logs the error, and the form still
+  succeeds.
+- The webhook URL is `BINGO_SUGGESTIONS_WEBHOOK_URL` in
+  `infrastructure/secrets/discord.sops.json`.
+- There is no admin view. Read the table in Supabase Studio.
 
 ## Routes
 
