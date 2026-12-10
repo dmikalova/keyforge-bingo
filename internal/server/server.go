@@ -116,6 +116,7 @@ func New(o Options) *Server {
 
 	s.feedback = feedback.New(feedback.Config{
 		Site:       "bingo.keyforge.cards",
+		Identify:   signedIn(),
 		Title:      "Bingo suggestion",
 		Sender:     o.Discord,
 		Store:      suggestions{o.Store},
