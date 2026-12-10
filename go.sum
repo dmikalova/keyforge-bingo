@@ -19,10 +19,10 @@ github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSs
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/dmikalova/keyforge-data v1.38.1 h1:cEVHC0iiO5GfYjZq6JfiYHtB3cD6BovkakhoLePna0c=
 github.com/dmikalova/keyforge-data v1.38.1/go.mod h1:jPEBPCXjGVLgiuokNgDrJByb+4fGPGlkXdFEVjQW3LE=
-github.com/dmikalova/keyforge-ui v0.19.0 h1:0NlWSjQ6+yKx2KKQyVMfqPC+GHLOSVgKXxzDI0LNeJA=
-github.com/dmikalova/keyforge-ui v0.19.0/go.mod h1:DlxiLjeluiNfxkgvByBkxaEU9H8KNCrGIIl2YNK0irw=
-github.com/dmikalova/mklv-ui v0.35.1 h1:AEeMouJ61ZSNr5qK36nbS1OK6fDfDHdeYhWi8ueMa4Y=
-github.com/dmikalova/mklv-ui v0.35.1/go.mod h1:wMog/JO99vCA4h685O7Yq7N/Avjw/DWHdj8TN9jWWJo=
+github.com/dmikalova/keyforge-ui v0.46.0 h1:Em0wEGOnzgyEp75EW4yNfoZdhv6Zx2wdHiLuvFg1Xww=
+github.com/dmikalova/keyforge-ui v0.46.0/go.mod h1:BGE02b6rlNvNxA5e8jxkeZ6aZNAbKYsU0sPAIicYv9Y=
+github.com/dmikalova/mklv-ui v0.37.0 h1:biTpTa0zIW+x7C8Ajy8lxajzwzss14KZ6y+oKvbAvFI=
+github.com/dmikalova/mklv-ui v0.37.0/go.mod h1:wMog/JO99vCA4h685O7Yq7N/Avjw/DWHdj8TN9jWWJo=
 github.com/dmikalova/project-standards v1.46.1 h1:xqep9MokA9iM0xvjiT3mrfJ0LjJVQKuZe45+9aGXxRE=
 github.com/dmikalova/project-standards v1.46.1/go.mod h1:xbTAyQG+X2mA6Nkv32D6lNDy0Fb7QYYfzqyJZPNYa9I=
 github.com/fatih/color v1.19.0 h1:Zp3PiM21/9Ld6FzSKyL5c/BULoe/ONr9KlbYVOfG8+w=
@@ -86,6 +86,10 @@ github.com/quasilyte/stdinfo v0.0.0-20220114132959-f7386bf02567 h1:M8mH9eK4OUR4l
 github.com/quasilyte/stdinfo v0.0.0-20220114132959-f7386bf02567/go.mod h1:DWNGW8A4Y+GyBgPuaQJuWiy0XYftx4Xm/y5Jqk9I6VQ=
 github.com/quasilyte/uber-rules v0.0.0-20211221122301-454b255c313b h1:P4MIsL1nlhqrOXs0kiWobMj8/NQCbng8M4NkDGRU/6U=
 github.com/quasilyte/uber-rules v0.0.0-20211221122301-454b255c313b/go.mod h1:GXMSyyjAVEKZUwt2bqopXnrsW2BsLS9STyZ0p7Le0u8=
+github.com/srwiley/oksvg v0.0.0-20221011165216-be6e8873101c h1:km8GpoQut05eY3GiYWEedbTT0qnSxrCjsVbb7yKY1KE=
+github.com/srwiley/oksvg v0.0.0-20221011165216-be6e8873101c/go.mod h1:cNQ3dwVJtS5Hmnjxy6AgTPd0Inb3pW05ftPSX7NZO7Q=
+github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef h1:Ch6Q+AZUxDBCVqdkI8FSpFyZDtCVBc2VmejdNrm5rRQ=
+github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef/go.mod h1:nXTWP6+gD5+LUJ8krVhhoeHjvHTutPxMYl5SvkcnJNE=
 github.com/starfederation/datastar-go v1.2.2 h1:f+U2y5FY5tXgXaTVXkuKu+Tz9uh7BU1j8jxthYmcC9Q=
 github.com/starfederation/datastar-go v1.2.2/go.mod h1:stm83LQkhZkwa5GzzdPEN6dLuu8FVwxIv0w1DYkbD3w=
 github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+wExME=
