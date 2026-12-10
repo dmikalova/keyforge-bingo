@@ -19,8 +19,8 @@ github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSs
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/dmikalova/keyforge-data v1.38.1 h1:cEVHC0iiO5GfYjZq6JfiYHtB3cD6BovkakhoLePna0c=
 github.com/dmikalova/keyforge-data v1.38.1/go.mod h1:jPEBPCXjGVLgiuokNgDrJByb+4fGPGlkXdFEVjQW3LE=
-github.com/dmikalova/keyforge-ui v0.50.0 h1:H4xzGb1M+1xcboHAu8KFCFiBV3aONP4vvMmIZT70VXw=
-github.com/dmikalova/keyforge-ui v0.50.0/go.mod h1:lmBItdXwuJcYxCiYtT9LpBEvqRhR7A+eF22CXml3ezY=
+github.com/dmikalova/keyforge-ui v0.51.0 h1:gr88J9Fk3k/KzatwP2ItviU9kydJWHNYt6GfxyEiBFI=
+github.com/dmikalova/keyforge-ui v0.51.0/go.mod h1:lmBItdXwuJcYxCiYtT9LpBEvqRhR7A+eF22CXml3ezY=
 github.com/dmikalova/mklv-ui v0.42.1 h1:tfxuusuvy5h2Q4HLsz6y0Q5lB+iZ5xXuqLVEmPG0v48=
 github.com/dmikalova/mklv-ui v0.42.1/go.mod h1:wMog/JO99vCA4h685O7Yq7N/Avjw/DWHdj8TN9jWWJo=
 github.com/dmikalova/project-standards v1.46.1 h1:xqep9MokA9iM0xvjiT3mrfJ0LjJVQKuZe45+9aGXxRE=

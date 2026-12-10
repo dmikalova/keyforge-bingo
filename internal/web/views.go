@@ -36,10 +36,6 @@ type Cell struct {
 	Peek string
 }
 
-// PeekSections are the sections of the card view of a named card spot: the
-// image, the name, the line and the gallery link.
-const PeekSections = kfui.Compact
-
 // peekAttrs are the attributes of a cell that names a card: a hover shows
 // the card. A tap marks the cell, so the touch gesture is off, and the spot
 // sheet has a Card button.
@@ -176,7 +172,7 @@ func NewBoardView(b board.Board) BoardView {
 
 		c := Cell{Index: i, Text: s.Text, Difficulty: s.Difficulty, Size: textSize(s.Text)}
 		if name, ok := strings.CutPrefix(s.Key, "card:"); ok {
-			c.Peek = kfui.PeekURL(name, PeekSections)
+			c.Peek = kfui.PeekURL(name)
 		}
 
 		if s.Background != "" {

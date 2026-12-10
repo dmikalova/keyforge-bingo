@@ -56,7 +56,7 @@ var Site = func() *layout.Site {
 		Shortcuts: []layout.Shortcut{
 			{Keys: "← →", Text: "Go to the previous or the next week"},
 		},
-		Styles: []string{assets.PeekCSS, "css/app.css"},
+		Styles: []string{assets.PeekCSS, kfui.CardViewCSS, "css/app.css"},
 		// bingo.js sets the status hook of the calendar, so it comes first.
 		Scripts:  []string{assets.Peek, "js/bingo.js", assets.Calendar},
 		Datastar: true,
