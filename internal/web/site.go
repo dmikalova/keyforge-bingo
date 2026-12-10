@@ -32,11 +32,6 @@ const Origin = "https://bingo.keyforge.cards"
 // Description is the description of the home page.
 const Description = "Play this week's KeyForge bingo board, track it on your phone, or print it."
 
-// storage are the localStorage keys of bingo.js. The About dialog lists them.
-var storage = []layout.Entry{
-	{Name: "bingo:<board id>", Purpose: "the spots that you marked on that board"},
-}
-
 // Site is the frame of every page: the header, the dialogs, the themes and
 // the static files. kfui.Themes builds the themes. Its test fails on a theme
 // below the contrast minimums, so a bad theme cannot get here.
@@ -53,11 +48,6 @@ var Site = func() *layout.Site {
 				URL:  "https://github.com/dmikalova/keyforge-data",
 			},
 			kfui.CreditDatastar,
-		},
-		Storage: storage,
-		Server: []string{
-			"The boards: each week's board and each random board, with no data about you.",
-			"Each feedback message, with the board that you were on.",
 		},
 		TZ:       true,
 		Feedback: true,
