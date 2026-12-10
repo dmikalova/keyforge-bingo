@@ -66,15 +66,15 @@ func run() error {
 	defer db.Close()
 
 	if cfg.SuggestionsWebhook == "" {
-		log.Warn("no suggestions webhook: suggestions are stored but not sent to Discord")
+		log.Warn("no suggestions webhook: no Discord fallback for the suggestions")
 	}
 
 	srv := &http.Server{
 		Addr: ":" + cfg.Port,
 		Handler: server.New(server.Options{
-			Store:   db,
-			Discord: feedback.NewDiscord(cfg.SuggestionsWebhook),
-			Logger:  log,
+			Store:  db,
+			Sender: feedback.NewSender(cfg.SuggestionsWebhook),
+			Logger: log,
 		}).Handler(),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}

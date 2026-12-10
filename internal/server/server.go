@@ -46,10 +46,11 @@ type Store interface {
 // Options configure a Server.
 type Options struct {
 	Store Store
-	// Discord sends the feedback messages. Nil or not enabled: the messages
-	// are only stored.
-	Discord feedback.Sender
-	Logger  *slog.Logger
+	// Sender sends the feedback messages: on Cloud Run to the admin inbox,
+	// with Discord as the fallback (feedback.NewSender). Nil or not enabled:
+	// the messages are only stored.
+	Sender feedback.Sender
+	Logger *slog.Logger
 	// Now is the clock. Nil means time.Now.
 	Now func() time.Time
 	// PreviewImages loads the images of the week previews. Nil gets them
@@ -118,7 +119,7 @@ func New(o Options) *Server {
 		Site:       "bingo.keyforge.cards",
 		Identify:   signedIn(),
 		Title:      "Bingo suggestion",
-		Sender:     o.Discord,
+		Sender:     o.Sender,
 		Store:      suggestions{o.Store},
 		Describe:   describeBoard,
 		MaxMessage: maxSuggestion,

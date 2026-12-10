@@ -138,10 +138,10 @@ func newTestAt(t *testing.T, at time.Time) (*fakeStore, *fakeSender, http.Handle
 	fs := newFakeStore()
 	sender := &fakeSender{enabled: true}
 	s := New(Options{
-		Store:   fs,
-		Discord: sender,
-		Logger:  slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Now:     func() time.Time { return at },
+		Store:  fs,
+		Sender: sender,
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Now:    func() time.Time { return at },
 		PreviewImages: func(context.Context, string) (image.Image, error) {
 			return image.NewRGBA(image.Rect(0, 0, 40, 40)), nil
 		},
