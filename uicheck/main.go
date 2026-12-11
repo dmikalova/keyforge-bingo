@@ -99,6 +99,12 @@ func run(base, out string, w width) bool {
 		}
 	})
 
+	var guard *liveGuard
+	if localSite(base) {
+		guard = newLiveGuard([]string{base}, accountStubs)
+		c.must(guard.start(ctx))
+	}
+
 	c.must(chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(w.w, w.h, 2, w.mobile)))
 	c.scheme("dark")
 
@@ -124,6 +130,8 @@ func run(base, out string, w width) bool {
 	} else {
 		c.headerOneLine()
 	}
+
+	c.noLiveRequests(guard)
 
 	return !c.failed
 }
@@ -457,4 +465,16 @@ func (c *checker) feedbackForm() {
 	c.open("/week/7")
 	got := c.eval(`document.getElementById('feedback-form')?.dataset.board || 'none'`)
 	c.expect("the feedback form sends the board", got == "w7", got)
+}
+
+// noLiveRequests fails the run for each live request that the guard
+// blocked.
+func (c *checker) noLiveRequests(g *liveGuard) {
+	if g == nil {
+		return
+	}
+
+	if hits := g.blocked(); len(hits) > 0 {
+		c.fail("no request to a live "+liveDomain+" host", strings.Join(hits, " "))
+	}
 }

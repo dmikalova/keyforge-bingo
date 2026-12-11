@@ -13,6 +13,12 @@ Run `mage ci:fix && mage ci:check` before calling work done. It must print
 CSS or `bingo.js` (README: Developing). Check that the board renders real
 spots, not only that the page loads.
 
+A local `mage ui:check` sends no request to a live site. Chrome sends each
+request to a keyforge.cards host to the guard in `uicheck/liveguard.go`. The
+guard answers a stub URL, such as `/api/me` of login for a signed-out reader,
+and blocks every other live request. A blocked request fails the check. Add a
+stub in `accountStubs` for a new live URL of a page.
+
 ## Package layout
 
 | Path                 | Role                                                        |
