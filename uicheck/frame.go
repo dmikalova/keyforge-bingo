@@ -40,7 +40,7 @@ func (c *checker) header() {
 		const parts = [
 			mark?.href === 'https://keyforge.cards/' ? 'mark' : 'no mark link',
 			svg && svg.getAttribute('fill') === 'var(--primary-container)' ? 'themed svg' : 'no themed svg',
-			logo && logo.textContent === 'KeyForge' && getComputedStyle(logo).fontFamily.includes('TeutonFett') ? 'logo' : 'no logo',
+			logo && logo.textContent === 'keyforge.cards' && getComputedStyle(logo).fontFamily.includes('TeutonFett') ? 'logo' : 'no logo',
 			name === 'Bingo' ? 'Bingo' : 'name ' + name,
 			h.querySelector('.mk-brand')?.getAttribute('href') === '/' ? 'home' : 'no home',
 			h.querySelector('.mk-middle .mk-datenav') ? 'datenav' : 'no datenav',
@@ -70,8 +70,8 @@ func (c *checker) header() {
 		shown := c.eval(
 			`(() => { const m = document.getElementById('mk-menu'); return m.matches(':popover-open') + ' ' + [...m.querySelectorAll('.mk-item')].filter(e => e.offsetParent !== null).map(e => e.textContent.trim()).join('|') })()`,
 		)
-		c.expect("menu button opens the menu with the page items first",
-			shown == "true Print boards|Feedback|About|Theme|How to play",
+		c.expect("menu button opens the menu with Sign in, then the page items",
+			shown == "true Sign in|Print boards|Feedback|About|Theme|How to play",
 			shown)
 		c.shot("menu")
 		c.eval(`(() => { document.getElementById('mk-menu').hidePopover(); return '' })()`)
@@ -163,14 +163,18 @@ func (c *checker) aboutDialog() {
 	c.jsClick(`#mk-menu [data-mk-open="mk-about"]`)
 
 	got := c.eval(
-		`(() => { const d = document.getElementById('mk-about'); if (!d.open) return 'closed'; const t = d.innerText; return ['Ghost Galaxy', 'kf-theme-mode', 'bingo:<board id>', 'tz', 'does not track', 'Unofficial fan site', 'Source code'].filter(w => !t.includes(w)).join(',') || 'all' })()`,
+		`(() => { const d = document.getElementById('mk-about'); if (!d.open) return 'closed'; const t = d.innerText; return ['Ghost Galaxy', 'Privacy policy', 'Terms of use', 'Unofficial fan site', 'Source code'].filter(w => !t.includes(w)).join(',') || 'all' })()`,
 	)
 	c.expect("About shows the Ghost Galaxy notice, the privacy and the source", got == "all", got)
 
 	links := c.eval(
 		`[...document.querySelectorAll('#mk-about a')].filter(a => ['https://keyforge.cards/privacy', 'https://keyforge.cards/terms'].includes(a.href)).map(a => a.textContent.trim()).join('|')`,
 	)
-	c.expect("About links the privacy policy and the terms of use", links == "Privacy|Terms", links)
+	c.expect(
+		"About links the privacy policy and the terms of use",
+		links == "Privacy policy|Terms of use",
+		links,
+	)
 	c.shot("about")
 	c.eval(
 		`(() => { document.querySelector('#mk-about a[href="https://keyforge.cards/terms"]').scrollIntoView({block: 'center'}); return '' })()`,
