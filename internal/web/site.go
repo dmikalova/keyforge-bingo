@@ -84,6 +84,3 @@ func FaviconHandler() http.Handler { return Site.Files.File(Site.Theme.DefaultFa
 // OGHandler serves the link preview image of keyforge-ui at the old URL
 // /og.jpg.
 func OGHandler() http.Handler { return Site.Files.File(bingoApp.PreviewFile()) }
-
-// NotFoundHandler serves the 404 page in the page shell.
-func NotFoundHandler() http.Handler { return layout.NotFoundHandler(Site) }

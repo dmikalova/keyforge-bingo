@@ -169,8 +169,8 @@ func (s *Server) Handler() http.Handler {
 		_, _ = io.WriteString(w, "ok")
 	})
 
-	// Every other path gets the 404 page in the page shell.
-	mux.Handle("GET /", web.NotFoundHandler())
+	// Every other path gets the 404 page: the board of this week with a notice.
+	mux.HandleFunc("GET /", s.notFound)
 
 	return ratelimit.Wrap(compress.Wrap(httpx.Headers(httpx.TrimSlash(mux)), compress.Default))
 }
@@ -204,7 +204,7 @@ func (s *Server) calendarHooks(r *http.Request) layout.CalendarHooks {
 func (s *Server) week(w http.ResponseWriter, r *http.Request) {
 	n, err := strconv.Atoi(r.PathValue("n"))
 	if err != nil || n < 1 || n > s.latestWeek() {
-		web.NotFoundHandler().ServeHTTP(w, r)
+		s.notFound(w, r)
 
 		return
 	}
@@ -292,7 +292,7 @@ func (s *Server) weekBoard(ctx context.Context, n int) (board.Board, error) {
 func (s *Server) randomBoard(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !board.ValidRandomID(id) {
-		web.NotFoundHandler().ServeHTTP(w, r)
+		s.notFound(w, r)
 
 		return
 	}
@@ -302,7 +302,7 @@ func (s *Server) randomBoard(w http.ResponseWriter, r *http.Request) {
 
 	b, err := s.store.Board(ctx, id)
 	if errors.Is(err, store.ErrNotFound) {
-		web.NotFoundHandler().ServeHTTP(w, r)
+		s.notFound(w, r)
 
 		return
 	}
@@ -493,4 +493,10 @@ func newRNG() *rand.Rand {
 	return rand.New(
 		rand.NewPCG(binary.LittleEndian.Uint64(seed[:8]), binary.LittleEndian.Uint64(seed[8:])),
 	)
+}
+
+// notFound writes the 404 page: the board of this week with the "Page not
+// found" notice, at the path that the reader asked for.
+func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {
+	layout.NotFoundView(http.HandlerFunc(s.thisWeek)).ServeHTTP(w, r)
 }
