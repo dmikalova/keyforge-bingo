@@ -692,3 +692,12 @@ main#board {
     max-width: 190mm;
   }
 }
+
+/* Between the phone layout and 800px, the date navigation and the print
+   action leave no room for the text logo. The name stays, and the mark
+   links to keyforge.cards, as on a small phone. */
+@media (min-width: 721px) and (max-width: 799px) {
+  .mk-mark + .mk-brand .mk-logo-text {
+    display: none;
+  }
+}
