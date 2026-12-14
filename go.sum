@@ -28,8 +28,8 @@ github.com/dmikalova/login v1.17.1 h1:ykgt+n+y4+Vcf04aQ+GJL/Cd0uBeYsK00AVK38KzaY
 github.com/dmikalova/login v1.17.1/go.mod h1:BcA7FZSFvRBjaucu2Jg5PKe129zVX5QoWO1uY+mmha4=
 github.com/dmikalova/mklv-ui v0.65.0 h1:t79XKPUQ7BdyEM9mnzoitYir0/3vbA7veuYB6lhJoac=
 github.com/dmikalova/mklv-ui v0.65.0/go.mod h1:ciNg+T6FsMTxRZ3+fpfEOab9x8/bcizSMb5fGtlC5Ic=
-github.com/dmikalova/project-standards v1.46.1 h1:xqep9MokA9iM0xvjiT3mrfJ0LjJVQKuZe45+9aGXxRE=
-github.com/dmikalova/project-standards v1.46.1/go.mod h1:xbTAyQG+X2mA6Nkv32D6lNDy0Fb7QYYfzqyJZPNYa9I=
+github.com/dmikalova/project-standards v1.50.0 h1:OrGc/750qBnldLhrnjHzdgiz47CGJ+147pwlbJdlNH4=
+github.com/dmikalova/project-standards v1.50.0/go.mod h1:6F+Zdbn5+SMwFeZa4B+vCsrqF3e2eDxnZmOujD54mTc=
 github.com/dop251/goja v0.0.0-20261125210501-5e92a7e24d0c h1:DrPWTQKJbBWxW/xaQcnUMPtoYScy0n7bkJR3ONvcIBA=
 github.com/dop251/goja v0.0.0-20261125210501-5e92a7e24d0c/go.mod h1:L1yoLBco9M3b2Gdh1UZHg+BIePeAdV1bwknaLLxAgoc=
 github.com/fatih/color v1.19.0 h1:Zp3PiM21/9Ld6FzSKyL5c/BULoe/ONr9KlbYVOfG8+w=

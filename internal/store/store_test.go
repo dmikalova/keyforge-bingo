@@ -13,8 +13,8 @@ import (
 	"github.com/dmikalova/keyforge-bingo/internal/store"
 )
 
-// The store tests need a Postgres with db/schema.hcl applied. They run when
-// KEYFORGE_BINGO_TEST_DATABASE_URL names one; README.md says how to start one.
+// The store tests run against a throwaway Postgres with db/schema.hcl
+// applied, which TestMain starts in Docker (testdb). Without Docker they skip.
 func open(t *testing.T) *store.Store {
 	t.Helper()
 

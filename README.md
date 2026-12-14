@@ -138,11 +138,13 @@ go run ./cmd/keyforge-bingo -secrets tmp/config.json
 Then open <http://localhost:8080>. Add `BINGO_SUGGESTIONS_WEBHOOK_URL` to the
 config file to post suggestions to Discord.
 
-The `internal/store` tests run against that database when
-`KEYFORGE_BINGO_TEST_DATABASE_URL` names it, and skip otherwise.
+The `internal/store` tests and `mage ui:check` need no database setup. Each
+run starts a throwaway Postgres in Docker with `db/schema.hcl` applied, and
+removes it at the end (project-standards `testdb`). Docker must run. Without
+Docker the store tests skip.
 
-`mage ui:check` builds the site, starts it against the database in
-`BINGO_TEST_DATABASE_URL`, and checks the pages in headless Chrome at a desk
+`mage ui:check` builds the site, starts it against that throwaway database,
+and checks the pages in headless Chrome at a desk
 width and a phone width, in dark and light mode. The screenshots go to
 `tmp/ui`. Run it before you push a change to a page, the CSS or `bingo.js`.
 
