@@ -419,12 +419,7 @@ func (c *checker) randomWeek() {
 func (c *checker) printDialog() {
 	c.open("/")
 
-	if c.w.mobile {
-		c.click("#mk-menu-button")
-		c.jsClick(`#mk-menu #print-item`)
-	} else {
-		c.jsClick(`#print-open`)
-	}
+	c.jsClick(`#print-open`)
 
 	got := c.eval(
 		`document.getElementById('print').open + ' ' + document.querySelector('#print input[name=count]').value`,

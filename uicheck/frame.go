@@ -64,14 +64,14 @@ func (c *checker) header() {
 	c.eval(`(() => { mklvTheme.set('default'); return '' })()`)
 
 	if c.w.mobile {
-		hidden := c.eval(`getComputedStyle(document.querySelector('.mk-actions')).display`)
-		c.expect("phone header hides the page icons", hidden == "none", hidden)
+		kept := c.eval(`getComputedStyle(document.querySelector('.mk-actions')).display`)
+		c.expect("phone header keeps the page icons", kept == "flex", kept)
 		c.click("#mk-menu-button")
 		shown := c.eval(
 			`(() => { const m = document.getElementById('mk-menu'); return m.matches(':popover-open') + ' ' + [...m.querySelectorAll('.mk-item')].filter(e => e.offsetParent !== null).map(e => e.textContent.trim()).join('|') })()`,
 		)
 		c.expect("menu button opens the menu with Sign in, then the page items",
-			shown == "true Sign in|Print boards|Feedback|About|Theme|How to play",
+			shown == "true Sign in|Feedback|About|Theme|How to play",
 			shown)
 		c.shot("menu")
 		c.eval(`(() => { document.getElementById('mk-menu').hidePopover(); return '' })()`)
@@ -86,10 +86,10 @@ func (c *checker) header() {
 
 	c.must(chromedp.Run(c.ctx, emulation.SetDeviceMetricsOverride(700, c.w.h, 1, false)))
 	c.wait(300 * time.Millisecond)
-	folded := c.eval(
-		`getComputedStyle(document.querySelector('.mk-actions')).display + ' ' + getComputedStyle(document.querySelector('.mk-page-items')).display`,
+	kept := c.eval(
+		`getComputedStyle(document.querySelector('.mk-actions')).display + ' ' + document.querySelectorAll('.mk-page-items').length`,
 	)
-	c.expect("below 720px the page icons move into the menu", folded == "none flex", folded)
+	c.expect("below 720px the page icons stay in the header", kept == "flex 0", kept)
 	c.must(chromedp.Run(c.ctx, emulation.SetDeviceMetricsOverride(c.w.w, c.w.h, 2, false)))
 	c.wait(300 * time.Millisecond)
 }
@@ -265,7 +265,7 @@ func (c *checker) notFound() {
 	c.shot("404")
 }
 
-// scrolledHeader checks that the phone header is one line after a scroll
+// scrolledHeader checks that the phone header keeps two lines after a scroll
 // down, and that it stays at the top. The board fits a tall phone screen, so the
 // check uses a short one, where the page scrolls.
 func (c *checker) scrolledHeader() {
@@ -279,7 +279,7 @@ func (c *checker) scrolledHeader() {
 	got := c.eval(
 		`(() => { const b = document.querySelector('.mk-brand'); const q = document.querySelector('.mk-datenav-pick').getBoundingClientRect(); const m = document.getElementById('mk-menu-button').getBoundingClientRect(); const h = document.getElementById('mk-header').getBoundingClientRect(); return (b.offsetParent === null ? 'hidden' : 'shown') + ' ' + (Math.abs((q.top + q.bottom) / 2 - (m.top + m.bottom) / 2) < 6 ? 'inline' : 'apart') + ' ' + (Math.abs(h.top) < 1 ? 'top' : 'moved ' + h.top) })()`,
 	)
-	c.expect("scrolled phone header is one line at the top", got == "hidden inline top", got)
+	c.expect("scrolled phone header keeps two lines at the top", got == "shown apart top", got)
 	c.shot("scrolled")
 	c.eval(`(() => { window.scrollTo(0, 0); return '' })()`)
 	c.wait(400 * time.Millisecond)
