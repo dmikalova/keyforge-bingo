@@ -12,7 +12,10 @@ RUN go mod download
 COPY . .
 
 ENV CGO_ENABLED=0 GOOS=linux
-RUN go build -trimpath -ldflags="-s -w" -o /out/keyforge-bingo ./cmd/keyforge-bingo
+# nodynamic makes the WebP encoder of keyforge-ui use only its Go code. Without
+# it the binary links the system libwebp at run time and cannot start in the
+# static image.
+RUN go build -tags nodynamic -trimpath -ldflags="-s -w" -o /out/keyforge-bingo ./cmd/keyforge-bingo
 
 # Run as a non-root user with no shell and no package manager.
 FROM gcr.io/distroless/static-debian12:nonroot
