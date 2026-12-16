@@ -92,9 +92,9 @@ func run(base, out string, w width) bool {
 				e.ExceptionDetails.Text+" "+e.ExceptionDetails.Exception.Description,
 			)
 		case *page.EventJavascriptDialogOpening:
-			// Clear this board's marks asks to confirm.
+			c.fail("browser dialog", e.Message)
 			go func() {
-				_ = chromedp.Run(ctx, page.HandleJavaScriptDialog(true))
+				_ = chromedp.Run(ctx, page.HandleJavaScriptDialog(false))
 			}()
 		}
 	})
@@ -308,6 +308,25 @@ func (c *checker) marks() {
 		`String(document.querySelector('#board button.cell').classList.contains('marked')) + ' ' + Object.keys(localStorage).filter(k => k.startsWith('bingo:w')).length`,
 	)
 	c.expect("the mark stays after a reload, under bingo:<board id>", kept == "true 1", kept)
+
+	c.jsClick(`.board-tools button.link`)
+	ask := c.eval(
+		`getComputedStyle(document.querySelector('.reset-ask')).display + ' ' + getComputedStyle(document.querySelector('.board-tools button.link')).display`,
+	)
+	c.expect("the reset asks in the page and hides its button", ask == "inline-flex none", ask)
+	c.shot("reset-ask")
+	c.jsClick(`.reset-ask button:not(.mk-primary)`)
+	back := c.eval(
+		`getComputedStyle(document.querySelector('.reset-ask')).display + ' ' + document.querySelector('#board button.cell').classList.contains('marked')`,
+	)
+	c.expect("Cancel closes the question and keeps the marks", back == "none true", back)
+
+	c.jsClick(`.board-tools button.link`)
+	c.jsClick(`.reset-ask button.mk-primary`)
+	cleared := c.eval(
+		`getComputedStyle(document.querySelector('.reset-ask')).display + ' ' + document.querySelector('#board button.cell').classList.contains('marked')`,
+	)
+	c.expect("Clear removes the mark and closes the question", cleared == "none false", cleared)
 
 	c.key("Escape")
 }

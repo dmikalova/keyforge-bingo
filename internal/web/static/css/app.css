@@ -283,6 +283,14 @@ main#board {
   font-size: 0.875rem;
 }
 
+.reset-ask {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
 @media (max-width: 640px) {
   .title .logo {
     height: 1.9em;

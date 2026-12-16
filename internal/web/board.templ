@@ -27,7 +27,12 @@ templ BoardPage(v BoardView, nav WeekNav, path string) {
 			@grid(v, true)
 			@keys(v)
 			<p class="board-tools">
-				<button type="button" class="link" data-on:click={ resetExpr }>Clear this board's marks</button>
+				<button type="button" class="link" data-show={ resetIdleExpr } data-on:click={ resetAskExpr }>Clear this board's marks</button>
+				<span class="reset-ask" role="status" data-show="$_confirmReset" style="display:none">
+					Clear every mark on this board?
+					<button type="button" class="mk-button mk-primary" data-on:click={ resetExpr }>Clear</button>
+					<button type="button" class="mk-button" data-on:click={ resetStopExpr }>Cancel</button>
+				</span>
 			</p>
 			@sheet()
 			@vault()

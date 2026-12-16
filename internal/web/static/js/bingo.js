@@ -161,6 +161,7 @@
         _celebrated: s ? Boolean(s.celebrated) : false,
         _sheet: -1,
         _vault: false,
+        _confirmReset: false,
       };
     },
 

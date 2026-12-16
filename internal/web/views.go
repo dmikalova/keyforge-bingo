@@ -259,5 +259,8 @@ const (
 	sheetCardExpr = "globalThis.mklvPeek?.open(bingo.cell($_sheet).peek)"
 	keysTextExpr  = "$_lines === 1 ? '1 key forged' : $_lines + ' keys forged'"
 	vaultClose    = "$_vault = false"
-	resetExpr     = "confirm('Clear every mark on this board?') && ($_marks = $_initial, $_celebrated = false)"
+	resetAskExpr  = "$_confirmReset = true"
+	resetExpr     = "$_marks = $_initial, $_celebrated = false, $_confirmReset = false"
+	resetStopExpr = "$_confirmReset = false"
+	resetIdleExpr = "!$_confirmReset"
 )
