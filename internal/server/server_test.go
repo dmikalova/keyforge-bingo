@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	kfui "github.com/dmikalova/keyforge-ui"
 	"github.com/dmikalova/mklv-ui/feedback"
 
 	"github.com/dmikalova/keyforge-bingo/internal/board"
@@ -686,8 +687,9 @@ func TestFrameRoutes(t *testing.T) {
 		t.Errorf("GET /random = %d to %q", rec.Code, rec.Header().Get("Location"))
 	}
 
+	// The keyforge-ui preview is WebP. The old /og.jpg path still serves it.
 	if rec := do(h, http.MethodGet, "/og.jpg", nil); rec.Code != http.StatusOK ||
-		rec.Header().Get("Content-Type") != "image/jpeg" {
+		rec.Header().Get("Content-Type") != "image/webp" {
 		t.Errorf("GET /og.jpg = %d %q", rec.Code, rec.Header().Get("Content-Type"))
 	}
 
@@ -762,13 +764,14 @@ func TestWeekPreview(t *testing.T) {
 }
 
 // TestLiveTile checks the live tile of the landing page: the picture and
-// its mask of the current board, with CORS for the mask.
+// its mask of the current board, WebP at the new and the old paths, with
+// CORS for the mask.
 func TestLiveTile(t *testing.T) {
 	_, _, h := newTest(t)
 
-	for path, typ := range map[string]string{"/og/tile.jpg": "image/jpeg", "/og/tile.png": "image/png"} {
+	for _, path := range kfui.LiveTilePaths {
 		rec := do(h, http.MethodGet, path, nil)
-		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != typ ||
+		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/webp" ||
 			rec.Header().Get("Access-Control-Allow-Origin") != "*" || rec.Body.Len() < 100 {
 			t.Errorf("%s: %d %s %q %d bytes", path, rec.Code, rec.Header().Get("Content-Type"),
 				rec.Header().Get("Access-Control-Allow-Origin"), rec.Body.Len())

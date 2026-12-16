@@ -142,14 +142,14 @@ func (s *Server) handleOGWeek(w http.ResponseWriter, r *http.Request) {
 
 // ogFallback serves the Bingo preview of keyforge-ui with a short cache.
 func (s *Server) ogFallback(w http.ResponseWriter) {
-	b, err := fs.ReadFile(kfui.Previews(), "previews/"+kfui.Bingo+".jpg")
+	b, err := fs.ReadFile(kfui.Previews(), "previews/"+kfui.Bingo+".webp")
 	if err != nil {
 		http.Error(w, "no image", http.StatusServiceUnavailable)
 
 		return
 	}
 
-	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Content-Type", "image/webp")
 	w.Header().Set("Cache-Control", cacheShort)
 	_, _ = w.Write(b)
 }
@@ -202,20 +202,20 @@ type tileLayer struct {
 }
 
 // handleTile serves the live tile of the landing page: the board of the
-// current week, /og/tile.jpg, and its mask, /og/tile.png. The landing page
+// current week, kfui.LiveTilePath, and its mask, kfui.LiveMaskPath, both WebP. The landing page
 // is on another host and uses the mask in CSS, so the answer allows any
 // origin.
 func (s *Server) handleTile(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), ogTimeout)
 	defer cancel()
 
-	var jpg, mask []byte
+	var img, mask []byte
 
 	now := s.now()
 
 	b, err := s.weekBoard(ctx, board.WeekOf(now.UTC()))
 	if err == nil {
-		jpg, mask, err = s.og.tile(ctx, b)
+		img, mask, err = s.og.tile(ctx, b)
 	}
 
 	if err != nil {
@@ -228,13 +228,13 @@ func (s *Server) handleTile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Cache-Control", tileMaxAge(now))
 
-	if strings.HasSuffix(r.URL.Path, ".png") {
-		w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Content-Type", "image/webp")
+
+	if kfui.IsLiveMask(r.URL.Path) {
 		_, _ = w.Write(mask)
 
 		return
 	}
 
-	w.Header().Set("Content-Type", "image/jpeg")
-	_, _ = w.Write(jpg)
+	_, _ = w.Write(img)
 }

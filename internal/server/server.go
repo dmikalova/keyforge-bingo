@@ -155,8 +155,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/feedback", s.feedback)
 	mux.Handle("GET /favicon.svg", web.FaviconHandler())
 	mux.Handle("GET /og.jpg", web.OGHandler())
-	mux.HandleFunc("GET "+kfui.LiveTilePath, s.handleTile)
-	mux.HandleFunc("GET "+kfui.LiveMaskPath, s.handleTile)
+	for _, p := range kfui.LiveTilePaths {
+		mux.HandleFunc("GET "+p, s.handleTile)
+	}
 	mux.HandleFunc("GET /og/w/{file}", s.handleOGWeek)
 	mux.Handle("GET /robots.txt", robots.Handler(robots.Sitemap(web.Origin+sitemap.Path)))
 
