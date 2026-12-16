@@ -154,9 +154,18 @@ func (s *Server) ogFallback(w http.ResponseWriter) {
 	_, _ = w.Write(b)
 }
 
-// cacheTile is the header of the live tile: it is the board of the current
-// week, so the landing page shows the new board within the hour.
-const cacheTile = "public, max-age=3600"
+// tileMaxAge returns the Cache-Control value of the live tile. The tile
+// changes only with the board of the week, so it stays cached until the next
+// week starts. The minimum keeps a request at the boundary from caching nothing.
+func tileMaxAge(now time.Time) string {
+	now = now.UTC()
+	next := board.WeekStart(board.WeekOf(now) + 1)
+	secs := max(int(next.Sub(now)/time.Second), minTileMaxAge)
+
+	return "public, max-age=" + strconv.Itoa(secs)
+}
+
+const minTileMaxAge = 60
 
 // tile returns the tile layer of week b: the picture and its mask. It keeps
 // the layer of the last week that it drew.
@@ -202,7 +211,9 @@ func (s *Server) handleTile(w http.ResponseWriter, r *http.Request) {
 
 	var jpg, mask []byte
 
-	b, err := s.weekBoard(ctx, board.WeekOf(s.now().UTC()))
+	now := s.now()
+
+	b, err := s.weekBoard(ctx, board.WeekOf(now.UTC()))
 	if err == nil {
 		jpg, mask, err = s.og.tile(ctx, b)
 	}
@@ -215,7 +226,7 @@ func (s *Server) handleTile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Cache-Control", cacheTile)
+	w.Header().Set("Cache-Control", tileMaxAge(now))
 
 	if strings.HasSuffix(r.URL.Path, ".png") {
 		w.Header().Set("Content-Type", "image/png")
