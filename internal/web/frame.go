@@ -87,8 +87,6 @@ func printAction() layout.Action {
 func weekOG(n int) layout.OG {
 	o := ogImage
 	o.Image = Origin + "/og/w/" + strconv.Itoa(n) + ".jpg"
-	o.ImageAlt = "The KeyForge bingo board of week " + strconv.Itoa(n) +
-		", with key tokens one spot away from a bingo"
 
 	return o
 }
