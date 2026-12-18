@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"regexp"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/dmikalova/keyforge-bingo/internal/board"
@@ -117,5 +118,16 @@ func TestSitemap(t *testing.T) {
 
 	if want := []string{"https://bingo.keyforge.cards/"}; !slices.Equal(locs, want) {
 		t.Errorf("sitemap URLs = %q, want %q", locs, want)
+	}
+}
+
+// TestJSONLD checks that the home page has the WebSite structured data.
+func TestJSONLD(t *testing.T) {
+	_, _, h := newTest(t)
+	body := do(h, http.MethodGet, "/", nil).Body.String()
+	if !strings.Contains(body, `<script type="application/ld+json">`) ||
+		!strings.Contains(body, `"@type":"WebSite"`) ||
+		!strings.Contains(body, `"url":"https://bingo.keyforge.cards/"`) {
+		t.Errorf("no WebSite JSON-LD in the home page")
 	}
 }

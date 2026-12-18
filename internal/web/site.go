@@ -30,7 +30,7 @@ var Static = func() fs.FS {
 const Origin = "https://bingo.keyforge.cards"
 
 // Description is the description of the home page.
-const Description = "Play this week's KeyForge bingo board, track it on your phone, or print it."
+const Description = "Play this week's KeyForge bingo board at your game night. Track it on your phone or print it for the table. A new board comes each week."
 
 // Site is the frame of every page: the header, the dialogs, the themes and
 // the static files. kfui.Themes builds the themes. Its test fails on a theme

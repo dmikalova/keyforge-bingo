@@ -28,6 +28,7 @@ func boardFrame(v BoardView, nav WeekNav, path string) layout.Page {
 		Middle:      layout.DateNavBar(nav.DateNav()),
 		Actions:     []layout.Action{printAction()},
 		Feedback:    templ.Attributes{"data-board": v.ID},
+		Head:        layout.JSONLD(layout.WebSite("KeyForge Bingo", Origin+"/", Description, "")),
 	}
 
 	// A week page points at the preview of its board.
