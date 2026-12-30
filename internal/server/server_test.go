@@ -3,12 +3,14 @@ package server
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"image"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -669,6 +671,39 @@ func TestHealthAndStatic(t *testing.T) {
 
 	if rec := do(h, http.MethodGet, "/static/js/bingo.js", nil); rec.Code != http.StatusOK {
 		t.Errorf("GET bingo.js = %d", rec.Code)
+	}
+}
+
+// TestWebAppOriginAssociation checks that the site joins the installed app of
+// keyforge.cards and serves no manifest of its own.
+func TestWebAppOriginAssociation(t *testing.T) {
+	_, _, h := newTest(t)
+
+	rec := do(h, http.MethodGet, "/.well-known/web-app-origin-association", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("association = %d", rec.Code)
+	}
+
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		t.Errorf("association Content-Type = %q", ct)
+	}
+
+	if c := rec.Header().Get("Set-Cookie"); c != "" {
+		t.Errorf("association sets a cookie: %q", c)
+	}
+
+	var got map[string]map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("association JSON: %v", err)
+	}
+
+	want := map[string]map[string]string{"https://keyforge.cards/": {"scope": "/"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("association = %v, want %v", got, want)
+	}
+
+	if rec := do(h, http.MethodGet, "/manifest.webmanifest", nil); rec.Code != http.StatusNotFound {
+		t.Errorf("GET /manifest.webmanifest = %d, want 404", rec.Code)
 	}
 }
 
