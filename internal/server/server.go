@@ -165,6 +165,12 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET "+sitemap.Path, maps)
 	mux.Handle("GET "+sitemap.PartPattern, maps)
 	mux.Handle("GET /static/", web.StaticHandler())
+	// The site opts into the scope of the one installed app of keyforge.cards.
+	// The landing page serves the only manifest. A bad app ID is a build error,
+	// as in web.Site.
+	if err := kfui.MountPWA(mux, kfui.Bingo); err != nil {
+		panic(err)
+	}
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = io.WriteString(w, "ok")
