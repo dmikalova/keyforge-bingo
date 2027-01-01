@@ -209,6 +209,7 @@ func TestPagesRender(t *testing.T) {
 		`<meta name="twitter:image" content="https://bingo.keyforge.cards/og/w/420.jpg">`,
 		`tz.js?v=`,
 		`data-domain="keyforge.cards"`,
+		`href="https://keyforge.cards/credits"`,
 		`<script src="/static/js/bingo.js?v=`,
 	} {
 		if !strings.Contains(page, want) {

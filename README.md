@@ -1,5 +1,7 @@
 # keyforge-bingo
 
+Part of [keyforge.cards](https://github.com/dmikalova/keyforge.cards).
+
 KeyForge Bingo at [bingo.keyforge.cards](https://bingo.keyforge.cards): a
 weekly bingo board that players play and track on their phone.
 

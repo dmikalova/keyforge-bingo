@@ -42,17 +42,10 @@ var Site = func() *layout.Site {
 		Title:       "KeyForge Bingo",
 		Description: Description,
 		Intro:       aboutText(),
-		Credits: []layout.Credit{
-			{
-				Text: "The token, house and logo images come from keyforge-data",
-				URL:  "https://github.com/dmikalova/keyforge-data",
-			},
-			kfui.CreditDatastar,
-		},
-		TZ:       true,
-		Feedback: true,
-		Help:     layout.Help{Title: "How to play", Content: helpText()},
-		Random:   true,
+		TZ:          true,
+		Feedback:    true,
+		Help:        layout.Help{Title: "How to play", Content: helpText()},
+		Random:      true,
 		Shortcuts: []layout.Shortcut{
 			{Keys: "← →", Text: "Go to the previous or the next week"},
 		},
